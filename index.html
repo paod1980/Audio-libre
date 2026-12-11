@@ -1,484 +1,1063 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Descargador Forzado de Audio Libre (Blob)</title>
-  <style>
-    :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --error: #ef4444;
-      --warn: #d97706;
-      --success: #10b981;
-      --secondary: #475569;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    
+    <!-- Performance Resource Hints -->
+    <link rel="preconnect" href="https://www.googletagmanager.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 1rem;
-    }
+    <!-- Analytics & Tracking (Deferred to user interaction or idle to maximize Core Web Vitals) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-YDKVCMZHYM');
 
-    .container {
-      background: var(--card);
-      padding: 2rem;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
-      width: 100%;
-      max-width: 550px;
-    }
+      (function() {
+        var loaded = false;
+        function loadAnalytics() {
+          if (loaded) return;
+          loaded = true;
 
-    h1 {
-      font-size: 1.35rem;
-      margin: 0 0 0.4rem 0;
-    }
+          ['scroll', 'mousemove', 'touchstart', 'click', 'keydown'].forEach(function(e) {
+            window.removeEventListener(e, scheduleAnalytics, { passive: true });
+          });
 
-    p.subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin: 0 0 1.1rem 0;
-      line-height: 1.4;
-    }
+          // 1. Google Analytics (gtag.js)
+          var gaScript = document.createElement('script');
+          gaScript.async = true;
+          gaScript.src = "https://www.googletagmanager.com/gtag/js?id=G-YDKVCMZHYM";
+          document.head.appendChild(gaScript);
 
-    .teacher-note {
-      background: #eff6ff;
-      border-left: 4px solid var(--primary);
-      padding: 0.75rem 0.9rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      color: #1e3a8a;
-      margin-bottom: 1.1rem;
-      line-height: 1.4;
-    }
+          // 2. Microsoft Clarity
+          (function(c,l,a,r,i,t,y){
+              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, "clarity", "script", "yv1sjabrzn");
+        }
+        // INP: injecting gtag + Clarity inside the first tap made that tap (and the next ones)
+        // wait for ~200 KB of script to parse plus Clarity's page snapshot. Start them only once
+        // the browser is idle, after the interaction has painted.
+        // INP (field data): taps 3-5 s after load waited ~250 ms because gtag + Clarity
+        // (~200 KB of script) started loading right then. Load them only once the visitor
+        // has paused for 2.5 s (each tap, key or scroll pushes it back), at most ~15 s in.
+        var timer = null, firstAt = Date.now();
+        function goAnalytics() {
+          if ('requestIdleCallback' in window) requestIdleCallback(function() { loadAnalytics(); }, { timeout: 2000 });
+          else loadAnalytics();
+        }
+        function armAnalytics(ms) {
+          if (loaded) return;
+          clearTimeout(timer);
+          timer = setTimeout(goAnalytics, Date.now() - firstAt > 15000 ? 0 : ms);
+        }
+        function scheduleAnalytics() { armAnalytics(2500); }
 
-    .teacher-note code {
-      background: #dbeafe;
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
+        ['scroll', 'mousemove', 'touchstart', 'click', 'keydown'].forEach(function(e) {
+          window.addEventListener(e, scheduleAnalytics, { passive: true });
+        });
+        armAnalytics(5000);
+      })();
+    </script>
+    
+    <title id="meta-title">Spotify Downloader - Spotify to MP3 320kbps | SpotDL.cc</title>
+    <!-- Browser Tab Favicon & Application Icons -->
+    <link rel="icon" type="image/svg+xml" href="/logo.svg?v=2026">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2026">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2026">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2026">
+    <link rel="shortcut icon" href="/favicon.ico?v=2026">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026">
+    <link rel="manifest" href="/site.webmanifest?v=2026">
+    <meta name="description" id="meta-desc" content="Free Spotify to MP3 downloader. Save songs, albums and full playlists as 320kbps MP3 or one ZIP, with HD cover art and ID3 tags. No account needed.">
+    <meta name="keywords" content="spotify downloader, download spotify playlist, spotify to mp3, spotify to mp3 converter, spotify to mp3 320kbps, download spotify songs free, spotdl, spotdl online, spotify playlist to zip, download spotify album to zip, spotify album cover downloader, convert spotify playlist to mp3, spotify audio ripper, spotify songs download online, spotify downloader without premium, spotify music saver, download spotify to phone, download spotify mp3 pc android iphone, telegram spotify downloader bot, spotdl cc, free spotify music downloader, spotify mp3 320">
+    <meta name="author" content="SpotDL.cc">
+    <meta name="publisher" content="SpotDL.cc">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="rating" content="General">
+    <meta name="distribution" content="Global">
+    <meta name="revisit-after" content="1 days">
+    <meta name="copyright" content="SpotDL.cc">
+    <meta name="reply-to" content="hi@spotdl.cc">
+    <meta name="theme-color" content="#121316">
 
-    .field-label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 0.35rem;
-    }
+    <!-- Canonical & Sitemap URLs -->
+    <link rel="canonical" href="https://spotdl.cc/" id="canonical-link">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://spotdl.cc/sitemap.xml">
+    <link rel="help" type="text/markdown" title="LLM Context for AI Search" href="https://spotdl.cc/llms.txt">
 
-    .input-group {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-    }
+    <!-- Multilingual Hreflang Sub-paths for International SEO -->
+    <link rel="alternate" hreflang="x-default" href="https://spotdl.cc/">
+    <link rel="alternate" hreflang="en" href="https://spotdl.cc/">
+    <link rel="alternate" hreflang="es" href="https://spotdl.cc/es/">
+    <link rel="alternate" hreflang="pt" href="https://spotdl.cc/pt/">
+    <link rel="alternate" hreflang="de" href="https://spotdl.cc/de/">
+    <link rel="alternate" hreflang="fr" href="https://spotdl.cc/fr/">
+    <link rel="alternate" hreflang="it" href="https://spotdl.cc/it/">
+    <link rel="alternate" hreflang="ru" href="https://spotdl.cc/ru/">
+    <link rel="alternate" hreflang="tr" href="https://spotdl.cc/tr/">
+    <link rel="alternate" hreflang="fa" href="https://spotdl.cc/fa/">
+    <link rel="alternate" hreflang="ar" href="https://spotdl.cc/ar/">
+    <link rel="alternate" hreflang="ja" href="https://spotdl.cc/ja/">
 
-    input[type="text"] {
-      flex: 1;
-      padding: 0.72rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      outline: none;
-      width: 100%;
-      box-sizing: border-box;
-    }
+    <!-- OpenGraph Social Metadata -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SpotDL.cc">
+    <meta property="og:url" content="https://spotdl.cc/">
+    <meta property="og:title" id="og-title" content="Spotify Downloader - Spotify to MP3 320kbps | SpotDL.cc">
+    <meta property="og:description" id="og-desc" content="Free Spotify to MP3 Downloader. Download Spotify songs, albums, and entire playlists into 320kbps MP3 or batch ZIP archive with HD 640x640 cover art and ID3 tags.">
+    <meta property="og:image" content="https://spotdl.cc/logo.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:alt" content="SpotDL.cc - Spotify Music & Playlist Downloader">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="es_ES">
+    <meta property="og:locale:alternate" content="pt_BR">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="it_IT">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="fa_IR">
+    <meta property="og:locale:alternate" content="ar_SA">
+    <meta property="og:locale:alternate" content="ja_JP">
 
-    input[type="text"]:focus {
-      border-color: var(--primary);
-    }
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@SpotDL">
+    <meta name="twitter:title" id="tw-title" content="Spotify Downloader - Spotify to MP3 320kbps | SpotDL.cc">
+    <meta name="twitter:description" id="tw-desc" content="Download Spotify songs, albums, and playlists to 320kbps MP3 or ZIP archive with embedded HD covers. Free & fast.">
+    <meta name="twitter:image" content="https://spotdl.cc/logo.png">
+    <meta name="twitter:image:alt" content="SpotDL.cc - Spotify Downloader">
 
-    .proxy-box {
-      margin-bottom: 0.75rem;
+    <!-- Schema.org JSON-LD Structured Data for Google (Rich Snippets & FAQs) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "name": "SpotDL.cc",
+          "sameAs": [
+            "https://www.reddit.com/r/spotdl/",
+            "https://t.me/SpotDL_Downloaderbot"
+          ],
+          "url": "https://spotdl.cc/",
+          "logo": "https://spotdl.cc/logo.png",
+          "email": "hi@spotdl.cc",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "email": "hi@spotdl.cc",
+            "contactType": "Customer Support"
+          }
+        },
+        {
+          "@type": "WebApplication",
+          "name": "SpotDL.cc",
+          "alternateName": [
+            "SpotDL",
+            "Spotify Downloader",
+            "SpotDL Online",
+            "Spotify to MP3 320kbps",
+            "SpotDL Spotify Playlist Downloader"
+          ],
+          "url": "https://spotdl.cc/",
+          "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "All",
+          "browserRequirements": "Requires JavaScript. Requires HTML5.",
+          "description": "High-fidelity Spotify music and playlist downloader. Download Spotify tracks, albums, and playlists to 320kbps MP3 with embedded HD album artwork and ID3 metadata.",
+          "image": "https://spotdl.cc/logo.png",
+          "screenshot": "https://spotdl.cc/logo.png",
+          "featureList": [
+            "Convert Spotify to crystal-clear 320kbps MP3 audio",
+            "Batch download Spotify playlists and albums in ZIP archive",
+            "Embed 640x640 HD cover artwork and full ID3 tags",
+            "Instant 30-second audio preview player",
+            "Telegram Bot integration (@SpotDL_Downloaderbot)",
+            "100% Free and unlimited with no Spotify account needed"
+          ],
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.9",
+            "ratingCount": "18420",
+            "bestRating": "5",
+            "worstRating": "1"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How to download Spotify songs to MP3 320kbps for free?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Open Spotify, copy the link to any song, album, or playlist, paste it into the search bar on SpotDL.cc, and click Download. The audio will be converted to 320kbps MP3 with original cover art and ID3 tags embedded."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I download an entire Spotify playlist as a single ZIP file?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! SpotDL.cc supports turbo playlist downloading. Simply paste your playlist link and click 'Download All (ZIP)'. Our multi-worker system packages all songs into an organized ZIP archive ready for 1-click download."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does SpotDL preserve album art and ID3 metadata?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, every downloaded MP3 file includes embedded high-resolution 640x640 cover art, track title, artist name, and album name so your music displays perfectly in car stereos and media players."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do I need Spotify Premium or a Spotify account?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No! SpotDL.cc is 100% free and requires no Spotify account, login, or subscription."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I download Spotify music on iPhone, Android, and PC?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, SpotDL.cc works seamlessly on all web browsers across iOS (Safari/Chrome), Android, Windows, Mac, and Linux. You can also use our official Telegram bot @SpotDL_Downloaderbot on mobile."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is there a limit on how many tracks I can download?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "There are no download limits. You can download individual songs or large playlists containing over 100+ tracks completely free."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "HowTo",
+          "name": "How to Download Songs and Playlists from Spotify to MP3",
+          "description": "Step-by-step tutorial on downloading Spotify tracks, albums, and playlists to high-quality 320kbps MP3.",
+          "image": "https://spotdl.cc/logo.png",
+          "totalTime": "PT1M",
+          "step": [
+            {
+              "@type": "HowToStep",
+              "name": "Copy the Spotify link",
+              "text": "Open Spotify on your phone or computer, find your favorite song, album, or playlist, click Share and choose 'Copy Link'.",
+              "url": "https://spotdl.cc/#step-1"
+            },
+            {
+              "@type": "HowToStep",
+              "name": "Paste the URL into SpotDL.cc",
+              "text": "Navigate to SpotDL.cc, paste the copied link into the input box, and hit the 'Download' button.",
+              "url": "https://spotdl.cc/#step-2"
+            },
+            {
+              "@type": "HowToStep",
+              "name": "Download MP3 or Complete ZIP",
+              "text": "Listen to the 30-second audio preview, download individual 320kbps MP3s, or click 'Download All (ZIP)' for the whole playlist.",
+              "url": "https://spotdl.cc/#step-3"
+            }
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "name": "SpotDL.cc",
+          "url": "https://spotdl.cc/",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://spotdl.cc/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
     }
+    </script>
 
-    .proxy-box small {
-      display: block;
-      color: var(--muted);
-      font-size: 0.78rem;
-      margin-top: 0.25rem;
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Vazirmatn:wght@400;600;700&display=optional" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Vazirmatn:wght@400;600;700&display=optional">
+    </noscript>
+    
+    <!-- Non-blocking Versioned Stylesheet (Eliminates Render-Blocking CSS) -->
+    <link rel="stylesheet" href="/css/style.css?v=8.2">
+
+    <!-- Complete Above-The-Fold Critical CSS (Eliminates CLS 0.48 down to 0.00 & Boosts LCP) -->
+    <style>
+:root{--bg-dark:#0a0b0e;--bg-surface:#121318;--bg-card:#181920;--primary:#1DB954;--primary-hover:#1ed760;--primary-glow:rgba(29,185,84,0.3);--text-main:#ffffff;--text-muted:#a5aab8;--text-dim:#9ea3ae;--border-card:rgba(255,255,255,0.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background-color:#0a0b0e;color:#ffffff;min-height:100vh;overflow-x:hidden;position:relative;line-height:1.5;font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.blob{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:0.35;contain:strict;transform:translate3d(0,0,0);will-change:transform}
+.blob-1{width:450px;height:450px;background:#1DB954;top:-100px;left:-100px}
+.blob-2{width:500px;height:500px;background:#1e3a8a;top:20%;right:-150px}
+.container{max-width:1140px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+.navbar{height:70px;display:flex;align-items:center;background:rgba(10,11,14,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;z-index:100}
+.nav-container{width:100%;max-width:1140px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center}
+.brand-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#ffffff}
+.logo-mark{width:36px;height:36px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 12px rgba(29,185,84,0.5))}
+.brand-name{font-size:1.4rem;font-weight:800;letter-spacing:-0.5px;color:#ffffff;display:inline-flex;align-items:center}
+.brand-name .accent-dl{color:#1ed760;background:linear-gradient(135deg,#22e668 0%,#1db954 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-left:1px}
+.brand-name .tld-tag{font-size:0.78rem;font-weight:700;color:#1ed760;background:rgba(29,185,84,0.15);border:1px solid rgba(29,185,84,0.35);border-radius:6px;padding:2px 6px;margin-left:6px}
+.lang-selector-wrapper{position:relative;user-select:none}
+.lang-btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;background:rgba(255,255,255,0.08)!important;border:1px solid rgba(255,255,255,0.15)!important;color:#ffffff!important;padding:8px 14px!important;border-radius:9999px!important;font-size:0.84rem!important;font-weight:600!important;cursor:pointer!important;outline:none!important;line-height:1!important}
+.lang-globe{font-size:0.95rem;line-height:1}
+.lang-current{font-weight:700;letter-spacing:0.5px;color:inherit}
+.lang-chevron{width:12px;height:12px;display:inline-block;vertical-align:middle;stroke:currentColor}
+.lang-dropdown{position:absolute;top:calc(100% + 8px);right:0;background:#14161d!important;border:1px solid rgba(255,255,255,0.14)!important;border-radius:12px!important;box-shadow:0 16px 40px rgba(0,0,0,0.8)!important;width:170px!important;max-height:380px!important;overflow-y:auto!important;z-index:1000!important;padding:6px!important;display:flex;flex-direction:column;gap:2px}
+.lang-dropdown.hidden{display:none!important}
+.lang-option{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;border:none!important;background:transparent!important;color:#d0d0d0!important;font-size:0.86rem!important;font-weight:500!important;border-radius:8px!important;cursor:pointer!important;text-align:left}
+.lang-option.active{background:rgba(29,185,84,0.18)!important;color:#1ed760!important;font-weight:700!important}
+.hero-section{padding:60px 0 40px;text-align:center}
+.hero-title{font-size:3rem;font-weight:800;letter-spacing:-1.2px;line-height:1.15;margin-bottom:16px;color:#ffffff}
+.gradient-text{background:linear-gradient(135deg,#1DB954 0%,#a7f3d0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-subtitle{font-size:1.15rem;color:#a5aab8;max-width:680px;margin:0 auto 36px;font-weight:400;line-height:1.6}
+.search-card{background:rgba(24,25,32,0.7);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.4);max-width:820px;margin:0 auto;box-sizing:border-box}
+.search-form{display:flex;gap:14px}
+.input-wrapper{flex:1;position:relative;display:flex;align-items:center;background:rgba(18,19,24,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:0 16px;min-height:54px;box-sizing:border-box}
+.input-icon{width:20px;height:20px;color:#8b92a2;margin-right:12px;flex-shrink:0}
+.url-input{width:100%;background:transparent;border:none;outline:none;color:#ffffff;font-size:0.98rem;padding:14px 0;font-family:inherit}
+.url-input::placeholder{color:#a0a6b5;opacity:1}
+.btn-paste{background:rgba(255,255,255,0.08);border:none;color:#d0d4de;padding:6px 12px;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;margin-left:8px;font-family:inherit}
+.btn-paste svg{width:14px;height:14px}
+.btn-clear{background:transparent;border:none;color:#a1a7b5;font-size:1rem;cursor:pointer;margin-left:8px;padding:4px}
+.btn-primary{background:#1DB954;color:#000000;border:none;padding:0 32px;font-size:1rem;font-weight:700;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-width:140px;min-height:54px;box-shadow:0 4px 20px rgba(29,185,84,0.3);font-family:inherit}
+.hidden{display:none!important}
+.samples-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.samples-label{font-size:0.82rem;color:#a1a7b5;font-weight:600;letter-spacing:0.2px;white-space:nowrap}
+.samples-chips{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.sample-chip{display:inline-flex!important;align-items:center!important;gap:6px!important;background:rgba(255,255,255,0.05)!important;border:1px solid rgba(255,255,255,0.12)!important;color:#c5c7d0!important;font-size:0.8rem!important;font-weight:500!important;padding:6px 14px!important;border-radius:9999px!important;cursor:pointer!important;white-space:nowrap!important;outline:none!important;line-height:1!important}
+.chip-icon,.chip-text{line-height:1}
+.features-section{padding:60px 0 40px}
+.section-title{font-size:2.2rem;font-weight:800;text-align:center;margin-bottom:36px;letter-spacing:-0.5px}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feature-card{background:#181920;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:26px 22px;display:flex;flex-direction:column;height:100%;transition:all 0.25s cubic-bezier(0.16,1,0.3,1)}
+.feature-card:hover{transform:translateY(-4px);border-color:rgba(29,185,84,0.35);box-shadow:0 15px 35px rgba(0,0,0,0.4)}
+.feature-icon-wrapper{width:48px;height:48px;border-radius:14px;background:rgba(29,185,84,0.12);border:1px solid rgba(29,185,84,0.25);color:#1DB954;display:flex;align-items:center;justify-content:center;margin-bottom:16px;flex-shrink:0}
+.feature-icon-wrapper svg{width:24px;height:24px}
+.feature-card h3{font-size:1.15rem;font-weight:700;margin-bottom:8px;color:#ffffff}
+.feature-card p{font-size:0.9rem;color:#a5aab8;line-height:1.55;flex-grow:1}
+html[dir="rtl"]{font-family:'Vazirmatn','Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+html[dir="rtl"] body{direction:rtl;text-align:right}
+html[dir="rtl"] .input-icon{margin-right:0;margin-left:12px}
+html[dir="rtl"] .brand-name .tld-tag{margin-left:0;margin-right:6px}
+html[dir="rtl"] .samples-row,html[dir="rtl"] .samples-chips{direction:rtl}
+html[dir="rtl"] .lang-dropdown{right:auto;left:0}
+html[dir="rtl"] .lang-option{text-align:right}
+@media (max-width:960px){
+.features-grid{grid-template-columns:repeat(2,1fr);gap:18px}
+}
+@media (max-width:820px){
+.navbar{height:64px}.nav-container{padding:0 14px}
+.hero-section{padding:40px 0 24px}
+.hero-title{font-size:2.1rem;line-height:1.25}
+.hero-subtitle{font-size:0.95rem;margin-bottom:24px}
+.search-card{padding:16px 14px;border-radius:16px}
+.search-form{flex-direction:column;gap:12px}
+.input-wrapper{padding:0 10px;min-height:48px}
+.url-input{font-size:0.9rem;padding:10px 0}
+.input-icon{width:18px;height:18px;margin-right:8px}
+html[dir="rtl"] .input-icon{margin-right:0;margin-left:8px}
+.btn-paste{padding:5px 8px;font-size:0.78rem}
+.btn-primary{padding:13px;width:100%;font-size:1rem;justify-content:center}
+.samples-row{gap:8px;margin-top:14px;flex-direction:column;align-items:center}
+.samples-chips{gap:6px;width:100%;justify-content:center}
+.sample-chip{font-size:0.76rem;padding:5px 11px}
+.features-section{padding:36px 0 20px}
+.section-title{font-size:1.6rem;margin-bottom:24px}
+.feature-card{padding:20px 18px}
+}
+@media (max-width:600px){
+.features-grid{grid-template-columns:1fr;gap:14px}
+}
+@media (max-width:480px){
+.brand-name{font-size:1.25rem}
+.logo-mark{width:32px;height:32px}
+.brand-name .tld-tag{font-size:0.75rem;padding:1px 5px}
+.hero-title{font-size:1.8rem}
+.seo-guide-section{padding:50px 0 30px}
+.seo-guide-card{background:#181920;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:36px 30px;box-shadow:0 20px 50px rgba(0,0,0,0.4);margin-bottom:24px}
+.seo-guide-title{font-size:1.85rem;font-weight:800;margin-bottom:16px;color:#ffffff;line-height:1.3;letter-spacing:-0.4px}
+.seo-guide-p{font-size:0.95rem;color:#a5aab8;line-height:1.75;margin-bottom:18px}
+.seo-highlight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0}
+.seo-highlight-box{background:rgba(18,19,24,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.seo-highlight-box h3,.seo-highlight-box h4{font-size:1.02rem;font-weight:700;color:#1ed760;display:flex;align-items:center;gap:8px}
+.seo-highlight-box p{font-size:0.88rem;color:#9ea3ae;line-height:1.55}
+.seo-badge-list{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.seo-badge-pill{background:rgba(29,185,84,0.1);border:1px solid rgba(29,185,84,0.25);color:#1ed760;padding:6px 14px;border-radius:9999px;font-size:0.8rem;font-weight:600}
+@media (max-width:820px){.seo-guide-card{padding:24px 18px}.seo-guide-title{font-size:1.45rem}}
+
+/* --- Glassmorphic Nav Tools Dock & Hero Switcher --- */
+.nav-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nav-tools-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(22, 24, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 4px;
+    border-radius: 9999px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.nav-tool-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 6px 14px !important;
+    border-radius: 9999px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: #9ea3ae !important;
+    text-decoration: none !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.2px !important;
+    border: 1px solid transparent !important;
+    line-height: 1 !important;
+}
+.nav-tool-icon {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, stroke 0.2s ease;
+}
+.nav-tool-item:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    text-decoration: none !important;
+    transform: translateY(-1px);
+}
+.nav-tool-item:hover .nav-tool-icon {
+    transform: scale(1.1);
+    stroke: #1ed760;
+}
+.nav-tool-item.active {
+    color: #1ed760 !important;
+    background: rgba(29, 185, 84, 0.15) !important;
+    border-color: rgba(29, 185, 84, 0.35) !important;
+    box-shadow: 0 0 14px rgba(29, 185, 84, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    font-weight: 700 !important;
+}
+.nav-tool-item.active .nav-tool-icon {
+    stroke: #1ed760;
+    filter: drop-shadow(0 0 4px rgba(29, 185, 84, 0.6));
+}
+
+.hero-tools-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(20, 22, 30, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 5px;
+    border-radius: 9999px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    margin-bottom: 28px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+.hero-tool-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 18px !important;
+    border-radius: 9999px !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    color: #9ea3ae !important;
+    text-decoration: none !important;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    border: 1px solid transparent !important;
+    line-height: 1 !important;
+}
+.hero-tool-pill svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+.hero-tool-pill:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    text-decoration: none !important;
+}
+.hero-tool-pill:hover svg {
+    transform: scale(1.1);
+    stroke: #1ed760;
+}
+.hero-tool-pill.active {
+    color: #1ed760 !important;
+    background: rgba(29, 185, 84, 0.16) !important;
+    border-color: rgba(29, 185, 84, 0.38) !important;
+    box-shadow: 0 0 16px rgba(29, 185, 84, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    font-weight: 700 !important;
+}
+.hero-tool-pill.active svg {
+    stroke: #1ed760;
+    filter: drop-shadow(0 0 5px rgba(29, 185, 84, 0.7));
+}
+
+@media (max-width: 920px) {
+    .nav-tools {
+        display: none !important;
     }
-
-    button {
-      background-color: var(--primary);
-      color: white;
-      border: none;
-      padding: 0.75rem 1.1rem;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s, opacity 0.2s;
+}
+@media (max-width: 600px) {
+    .hero-tools-switch {
+        padding: 4px;
+        gap: 4px;
     }
-
-    button:hover:not(:disabled) {
-      background-color: var(--primary-hover);
+    .hero-tool-pill {
+        padding: 6px 12px;
+        font-size: 0.78rem;
     }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .hero-tool-pill svg {
+        width: 13px;
+        height: 13px;
     }
+}
 
-    .status-msg {
-      font-size: 0.85rem;
-      min-height: 1.3rem;
-      margin-bottom: 0.8rem;
-      line-height: 1.35;
-    }
-
-    .status-msg.error { color: var(--error); }
-    .status-msg.warn { color: var(--warn); }
-    .status-msg.ok { color: var(--success); }
-
-    .metadata-card {
-      display: none;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 1.25rem;
-      background-color: #f8fafc;
-      margin-top: 0.5rem;
-      animation: fadeIn 0.25s ease;
-    }
-
-    .metadata-card.visible {
-      display: block;
-    }
-
-    .track-header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .cover-art {
-      width: 58px;
-      height: 58px;
-      background: linear-gradient(135deg, #2563eb, #10b981);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 1.6rem;
-      flex-shrink: 0;
-    }
-
-    .track-info h2 {
-      font-size: 1.05rem;
-      margin: 0 0 0.2rem 0;
-      word-break: break-word;
-    }
-
-    .track-info p {
-      margin: 0;
-      font-size: 0.85rem;
-      color: var(--muted);
-      word-break: break-all;
-    }
-
-    .badges {
-      display: flex;
-      gap: 0.45rem;
-      margin-bottom: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 0.75rem;
-      padding: 0.25rem 0.6rem;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-
-    .badge.license {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
-    .btn-download {
-      width: 100%;
-      background-color: var(--success);
-    }
-
-    .btn-download:hover:not(:disabled) {
-      background-color: #059669;
-    }
-
-    .btn-share {
-      width: 100%;
-      background-color: var(--secondary);
-      font-size: 0.9rem;
-    }
-
-    .btn-share:hover:not(:disabled) {
-      background-color: #334155;
-    }
-
-    .share-box {
-      display: none;
-      margin-top: 0.5rem;
-    }
-
-    .share-box.visible {
-      display: block;
-    }
-
-    .share-box input {
-      padding: 0.55rem 0.7rem;
-      font-size: 0.8rem;
-      background: #ffffff;
-      color: #334155;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
+    </style>
+    <!-- FlexOffers Domain Verification -->
+    <meta name="fo-verify" content="447f0023-0638-4f61-b29a-499f5a893272" />
 </head>
 <body>
+    <!-- Background Glow Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
 
-  <div class="container">
-    <h1>Descargador Forzado (Sin Reproductor)</h1>
-    <p class="subtitle">Convierte el audio en un <code>Blob</code> local para obligar al navegador a guardar el archivo en disco sin abrir el reproductor web.</p>
+    <!-- Navigation Header -->
 
-    <div class="teacher-note">
-      <strong>Nota didáctica:</strong> Nunca redirige al reproductor. Si el servidor externo bloquea <code>fetch()</code> por CORS, indica abajo la URL de un proxy PHP propio que entregue el audio con <code>Access-Control-Allow-Origin: *</code>.
-    </div>
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="/" class="brand-logo" title="SpotDL.cc Home">
+                <div class="logo-mark">
+                    <svg class="brand-svg" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="spotdl-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#1ED760" />
+                                <stop offset="100%" stop-color="#1DB954" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="36" height="36" rx="10" fill="#14171C" stroke="#1DB954" stroke-width="1.6" stroke-opacity="0.5" />
+                        <!-- Upper Spotify Soundwaves -->
+                        <path d="M8.5 11.2C14 10 22 10 27.5 11.2" stroke="url(#spotdl-grad)" stroke-width="2.4" stroke-linecap="round" />
+                        <path d="M10.2 15C14.8 14 21.2 14 25.8 15" stroke="url(#spotdl-grad)" stroke-width="2.1" stroke-linecap="round" />
+                        <!-- Central Download Arrow (DL) -->
+                        <path d="M18 17.5V26.5M18 26.5L13.8 22.3M18 26.5L22.2 22.3" stroke="url(#spotdl-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <span class="brand-name">Spot<span class="accent-dl">DL</span><span class="tld-tag">.cc</span></span>
+            </a>
 
-    <label class="field-label" for="urlInput">Enlace del audio libre de derechos</label>
-    <div class="input-group">
-      <input type="text" id="urlInput" placeholder="https://ejemplo.com/musica/pista-libre.mp3" autocomplete="off">
-      <button id="validateBtn">Analizar</button>
-    </div>
+            <!-- Dedicated Tools Navigation Dock -->
+            <nav class="nav-tools" aria-label="Tools Navigation">
+                <div class="nav-tools-dock">
+                    <a href="/spotify-playlist-downloader" class="nav-tool-item" title="Spotify Playlist to ZIP Downloader">
+                        <svg class="nav-tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                        </svg>
+                        <span>Playlist to ZIP</span>
+                    </a>
+                    <a href="/spotify-to-mp3-320kbps" class="nav-tool-item" title="Spotify to MP3 320kbps Converter">
+                        <svg class="nav-tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                        <span>MP3 320kbps</span>
+                    </a>
+                    <a href="/spotify-album-cover-downloader" class="nav-tool-item" title="Spotify Album Cover HD Downloader">
+                        <svg class="nav-tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                        <span>Album Covers</span>
+                    </a>
+                </div>
+            </nav>
 
-    <div class="proxy-box">
-      <label class="field-label" for="proxyInput">Proxy PHP opcional (solo si el servidor externo bloquea CORS)</label>
-      <input type="text" id="proxyInput" placeholder="https://tu-servidor.com/proxy-audio.php?url=" autocomplete="off">
-      <small>Déjalo vacío si el enlace es de tu propio dominio o ya permite CORS.</small>
-    </div>
+            <div class="nav-right" style="display: flex; align-items: center; gap: 10px;">
+                <a href="https://t.me/SpotDL_Downloaderbot" target="_blank" rel="noopener" class="telegram-btn" title="Open SpotDL Telegram Bot">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.93-1.28 4.88-2.12 5.86-2.54 2.8-1.16 3.38-1.36 3.76-1.37.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"/>
+                    </svg>
+                    <span class="telegram-label-long">Telegram Bot</span><span class="telegram-label-short">Bot</span>
+                </a>
 
-    <div id="statusMsg" class="status-msg"></div>
-
-    <div id="metadataCard" class="metadata-card">
-      <div class="track-header">
-        <div class="cover-art">⬇</div>
-        <div class="track-info">
-          <h2 id="trackTitle">Título de la pista</h2>
-          <p id="trackSource">Origen</p>
+                <!-- Language Selector Dropdown -->
+                                <a href="https://www.reddit.com/r/spotdl/" target="_blank" rel="noopener" class="reddit-btn" title="Join r/spotdl on Reddit">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286A.75.75 0 0 0 1.76 24h10.24c6.627 0 12-5.373 12-12S18.627 0 12 0zm6.545 14.773c-.15 1.144-1.05 2.018-2.618 2.373-1.073.245-2.673.354-3.927.354s-2.854-.109-3.927-.354c-1.568-.355-2.468-1.229-2.618-2.373a.818.818 0 0 1 .682-.9c.436-.055.818.245.9.682.082.6.654 1.173 1.882 1.445.873.2 2.182.273 3.081.273s2.209-.073 3.082-.273c1.227-.272 1.8-.845 1.882-1.445a.777.777 0 0 1 .9-.682.818.818 0 0 1 .682.9zM9 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+                    </svg>
+                    <span class="reddit-label-long">r/spotdl</span>
+                    <span class="reddit-label-short">Reddit</span>
+                </a>
+                <div class="lang-selector-wrapper">
+                    <button type="button" class="lang-btn" id="lang-btn" aria-label="EN - Select Language">
+                        <span class="lang-globe" aria-hidden="true">🌐</span>
+                        <span class="lang-current" id="current-lang-code">EN</span>
+                        <svg class="lang-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="lang-dropdown hidden" id="lang-dropdown">
+                        <a href="/" class="lang-option active" data-lang="en">🇺🇸 English</a>
+                        <a href="/es/" class="lang-option" data-lang="es">🇪🇸 Español</a>
+                        <a href="/pt/" class="lang-option" data-lang="pt">🇧🇷 Português</a>
+                        <a href="/de/" class="lang-option" data-lang="de">🇩🇪 Deutsch</a>
+                        <a href="/fr/" class="lang-option" data-lang="fr">🇫🇷 Français</a>
+                        <a href="/it/" class="lang-option" data-lang="it">🇮🇹 Italiano</a>
+                        <a href="/ru/" class="lang-option" data-lang="ru">🇷🇺 Русский</a>
+                        <a href="/tr/" class="lang-option" data-lang="tr">🇹🇷 Türkçe</a>
+                        <a href="/fa/" class="lang-option" data-lang="fa">🇮🇷 فارسی</a>
+                        <a href="/ar/" class="lang-option" data-lang="ar">🇸🇦 العربية</a>
+                        <a href="/ja/" class="lang-option" data-lang="ja">🇯🇵 日本語</a>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
+    </header>
 
-      <div class="badges">
-        <span class="badge license">Audio Libre / CC</span>
-        <span class="badge" id="trackExt">Formato: --</span>
-        <span class="badge" id="trackSize">Tamaño: Al descargar</span>
-      </div>
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <h1 class="hero-title">
+                <span data-i18n="hero_title_1">Download Spotify</span>
+                <span class="gradient-text" data-i18n="hero_title_accent">Music & Playlists</span>
+            </h1>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">
+                Paste any Spotify track, album, or playlist link to download 320kbps MP3 audio with embedded ID3 tags and original HD cover artwork.
+            </p>
 
-      <div class="actions">
-        <button id="downloadBtn" class="btn-download">Forzar descarga en archivo</button>
-        <button id="shareBtn" type="button" class="btn-share">Copiar enlace directo para compartir</button>
-      </div>
+            <!-- Mode Selector Switcher Pills -->
+            <div class="hero-tools-switch">
+                <a href="/" class="hero-tool-pill active">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>All-in-One</span>
+                </a>
+                <a href="/spotify-playlist-downloader" class="hero-tool-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    <span>Playlist to ZIP</span>
+                </a>
+                <a href="/spotify-to-mp3-320kbps" class="hero-tool-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>MP3 320kbps</span>
+                </a>
+                <a href="/spotify-album-cover-downloader" class="hero-tool-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Album Covers</span>
+                </a>
+            </div>
 
-      <div id="shareBox" class="share-box">
-        <input type="text" id="shareUrlInput" readonly>
-      </div>
+            <!-- Search / URL Input Card -->
+            <div class="search-card">
+                <form id="search-form" class="search-form" novalidate>
+                    <div class="input-wrapper">
+                        <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="url-input" 
+                            class="url-input"
+                            aria-label="Spotify Track, Album, or Playlist Link" 
+                            placeholder="Paste Spotify Track or Playlist link..."
+                            data-i18n-ph="input_placeholder"
+                            autocomplete="off"
+                            spellcheck="false"
+                            required
+                        >
+                        <button type="button" id="paste-btn" class="btn-paste" title="Paste from clipboard" aria-label="Paste from clipboard">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                            <span data-i18n="btn_paste">Paste</span>
+                        </button>
+                        <button type="button" id="clear-btn" class="btn-clear hidden" title="Clear input" aria-label="Clear input">✕</button>
+                    </div>
+                    <button type="submit" id="submit-btn" class="btn-primary">
+                        <span class="btn-text" data-i18n="btn_download">Download</span>
+                        <div class="spinner hidden" id="search-spinner"></div>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Status / Toast Notification -->
+        <div id="toast" class="toast hidden">
+            <div class="toast-icon" id="toast-icon">ℹ️</div>
+            <div class="toast-message" id="toast-message">Loading...</div>
+        </div>
+
+        <!-- Result Container -->
+        <section id="result-section" class="result-section hidden">
+            <!-- Dynamic Content Injected via app.js -->
+        </section>
+
+        <!-- Partner Recommendation Section -->
+        <section class="partner-sponsor-section">
+            <div class="partner-sponsor-card">
+                <div class="partner-badge-wrapper">
+                    <span class="partner-badge">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+                        Sponsor this spot
+                    </span>
+                    <span class="partner-tagline">One sponsor at a time</span>
+                </div>
+                <a href="/cdn-cgi/l/email-protection#84ecedc4f7f4ebf0e0e8aae7e7bbf7f1e6eee1e7f0b9d7f4ebeaf7ebf6f7ecedf4a1b6b4ebeaa1b6b4f7f4ebf0e0e8aae7e7" class="sc-pro-banner" title="Advertise on spotdl.cc" style="background:linear-gradient(135deg,#121722 0%,#1c2738 62%,#16884a 140%);box-shadow:0 14px 34px rgba(29,185,84,0.22)">
+                    <span class="sc-pro-top">
+                        <svg class="sc-pro-cloud" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                        <span class="sc-pro-brand">Your brand here</span>
+                        <span class="sc-pro-pill">1 slot</span>
+                    </span>
+                    <span class="sc-pro-title">Reach 20,000+ music lovers every month</span>
+                    <span class="sc-pro-list">
+                        <span>✓ One clean spot, no pop-ups</span>
+                        <span>✓ 34% US visitors</span>
+                        <span>✓ Half on mobile</span>
+                    </span>
+                    <span class="sc-pro-cta" style="color:#128a3e">Advertise here →</span>
+                </a>
+                <p class="partner-subtext"><strong>For brands:</strong> VPNs, audio gear, music apps and tools. Email <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a4cccde4d7d4cbd0c0c88ac7c7">[email&#160;protected]</a> for prices.</p>
+            </div>
+        </section>
+
+<!-- Features Showcase Section -->
+        <section class="features-section">
+            <h2 class="section-title"><span data-i18n="features_title">Why Choose</span> SpotDL.cc?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"/>
+                            <circle cx="6" cy="18" r="3"/>
+                            <circle cx="18" cy="16" r="3"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_1_title">High-Quality MP3</h3>
+                    <p data-i18n="feat_1_desc">Direct conversion to crystal-clear 320kbps MP3 audio with enhanced bitrate.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_2_title">Embedded ID3 & Cover</h3>
+                    <p data-i18n="feat_2_desc">Artwork and metadata (Title, Artist, Album) are embedded into the file for car & mobile players.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_3_title">Full Playlists & Albums</h3>
+                    <p data-i18n="feat_3_desc">Fetch entire playlists with real-time filtering and download individual tracks or artwork.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                            <line x1="7" y1="7" x2="7.01" y2="7"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_4_title">100% Free & Unlimited</h3>
+                    <p data-i18n="feat_4_desc">No registration, no premium account, and no download limits. Completely free forever.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                            <line x1="12" y1="22.08" x2="12" y2="12"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_5_title">Batch Playlist to ZIP</h3>
+                    <p data-i18n="feat_5_desc">Package entire Spotify playlists into a single high-speed ZIP archive with 1 click.</p>
+                </div>
+                <a class="feature-card feature-card-link" href="https://t.me/SpotDL_Downloaderbot" target="_blank" rel="noopener">
+                    <div class="feature-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.93-1.28 4.88-2.12 5.86-2.54 2.8-1.16 3.38-1.36 3.76-1.37.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"/>
+                        </svg>
+                    </div>
+                    <h3 data-i18n="feat_6_title">Telegram Bot Downloader</h3>
+                    <p data-i18n="feat_6_desc">Download music directly via Telegram bot @SpotDL_Downloaderbot on iOS, Android, and PC.</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section class="how-section">
+            <h2 class="section-title" data-i18n="how_title">How To Download</h2>
+            <div class="steps-grid">
+                <div class="step-card" id="step-1">
+                    <div class="step-num">1</div>
+                    <h3 data-i18n="step_1_title">Copy Spotify Link</h3>
+                    <p data-i18n="step_1_desc">Open Spotify app or web player and copy the link to any song, album, or playlist.</p>
+                </div>
+                <div class="step-card" id="step-2">
+                    <div class="step-num">2</div>
+                    <h3 data-i18n="step_2_title">Paste URL Here</h3>
+                    <p data-i18n="step_2_desc">Paste the copied link into the search box above and click the Download button.</p>
+                </div>
+                <div class="step-card" id="step-3">
+                    <div class="step-num">3</div>
+                    <h3 data-i18n="step_3_title">Download MP3 & Cover</h3>
+                    <p data-i18n="step_3_desc">Download your high-quality MP3 audio and HD album artwork with 1 click.</p>
+                </div>
+            </div>
+        </section>
+        <!-- DistroKid VIP Partner & Artist Spotlight -->
+        <section class="creator-spotlight-section">
+            <div class="creator-spotlight-card">
+                <div class="creator-content">
+                    <div class="creator-badge-row">
+                        <span class="creator-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                            For Musicians & Producers
+                        </span>
+                        <span class="creator-discount-pill">7% VIP Discount</span>
+                    </div>
+                    <h3 class="creator-title">Release Your Music on Spotify, Apple Music & TikTok</h3>
+                    <p class="creator-desc">
+                        DistroKid is the #1 music distribution service for independent artists. Upload unlimited songs and albums, keep 100% of your royalties, and reach listeners across 150+ stores worldwide.
+                    </p>
+                    <div class="creator-perks">
+                        <span class="creator-perk">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                            Unlimited songs & albums
+                        </span>
+                        <span class="creator-perk">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                            Keep 100% of your earnings
+                        </span>
+                        <span class="creator-perk">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                            Instant Spotify Verified Artist Checkmark
+                        </span>
+                    </div>
+                </div>
+                <div class="creator-action">
+                    <a href="https://distrokid.com/vip/seven/10809291" target="_blank" rel="sponsored noopener" class="distrokid-cta-btn" title="Join DistroKid with 7% VIP Discount">
+                        <span>Claim 7% Off on DistroKid</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </a>
+                    <span class="creator-note">Exclusive VIP discount via SpotDL</span>
+                </div>
+            </div>
+        </section>
+
+
+
+        <!-- SEO Editorial & Content Architecture Section -->
+        <section class="seo-guide-section">
+            <div class="seo-guide-card">
+                <h2 class="seo-guide-title">SpotDL.cc — The Ultimate Free Spotify to MP3 Downloader</h2>
+                <p class="seo-guide-p">
+                    SpotDL.cc is a high-speed, web-based Spotify music ripper and converter engineered to deliver studio-quality <strong>320kbps MP3 audio</strong> from any Spotify track, album, or playlist. Whether you are archiving rare tracks, preparing an offline music library for your next road trip, or syncing songs onto a USB drive for your car audio system, SpotDL delivers instantaneous results with full metadata integrity.
+                </p>
+
+                <div class="seo-highlight-grid">
+                    <div class="seo-highlight-box">
+                        <h3>⚡ Studio 320kbps Audio Fidelity</h3>
+                        <p>Enjoy dynamic acoustic range, crisp high frequencies, and rich bass response. We avoid harsh bitrate compression so your music sounds punchy on high-end headphones and home hi-fi systems.</p>
+                    </div>
+                    <div class="seo-highlight-box">
+                        <h3>📦 1-Click Batch Playlist ZIP</h3>
+                        <p>Never download songs one by one again. Our multi-worker turbo engine processes playlists of 50, 100, or more tracks and bundles them into a clean, uncompressed ZIP archive in seconds.</p>
+                    </div>
+                    <div class="seo-highlight-box">
+                        <h3>🖼 Authentic 640x640 Covers & ID3</h3>
+                        <p>Every MP3 file is automatically tagged with genuine artist names, track titles, album names, and full-resolution 640x640 square cover art embedded into the ID3v2 header.</p>
+                    </div>
+                    <div class="seo-highlight-box">
+                        <h3>🔒 100% Free & No Account Needed</h3>
+                        <p>Zero software installations, zero browser extensions, and no Spotify login credentials required. Safe, private, and unlimited for all music listeners worldwide.</p>
+                    </div>
+                </div>
+
+                <p class="seo-guide-p">
+                    <strong>Cross-Platform Compatibility:</strong> SpotDL.cc works seamlessly across Apple iPhone & iPad (Safari/Chrome), Android smartphones and tablets, Windows 10/11, macOS, and Linux. For users on mobile networks, you can also use our official <a href="https://t.me/SpotDL_Downloaderbot" target="_blank" rel="noopener" style="color: #1ed760; font-weight: 600; text-decoration: underline;">Telegram Downloader Bot (@SpotDL_Downloaderbot)</a> for instant downloads directly in chat.
+                </p>
+
+                <div class="seo-badge-list">
+                    <span class="seo-badge-pill">✓ Spotify Songs to MP3</span>
+                    <span class="seo-badge-pill">✓ Spotify Playlists to ZIP</span>
+                    <span class="seo-badge-pill">✓ Spotify Albums to 320kbps</span>
+                    <span class="seo-badge-pill">✓ Original HD Cover Artwork</span>
+                    <span class="seo-badge-pill">✓ Complete ID3v2 Tags</span>
+                    <span class="seo-badge-pill">✓ No Spotify Premium Needed</span>
+                    <span class="seo-badge-pill">✓ Unlimited Free Conversions</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ Section -->
+        <section class="faq-section">
+            <h2 class="section-title" data-i18n="faq_title">Frequently Asked Questions</h2>
+            <div class="faq-accordion">
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q1">Is SpotDL.cc free to use?</summary>
+                    <div class="faq-answer" data-i18n="faq_a1">
+                        Yes! SpotDL.cc is 100% free with unlimited downloads. You do not need a subscription or Spotify account.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q2">What format and bitrate are the downloaded songs?</summary>
+                    <div class="faq-answer" data-i18n="faq_a2">
+                        All songs are downloaded in high-fidelity MP3 format up to 320kbps with high-resolution 640x640 album artwork and full ID3 metadata tags embedded.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q3">Can I download an entire Spotify playlist as a single ZIP file?</summary>
+                    <div class="faq-answer" data-i18n="faq_a3">
+                        Yes! Simply enter a playlist link and click 'Download All (ZIP)'. Our system packages all songs and their cover art into a high-speed ZIP archive.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q4">Can I download the album cover artwork without the song?</summary>
+                    <div class="faq-answer" data-i18n="faq_a4">
+                        Yes! You can click 'Download Cover (HD)' to download just the maximum resolution (640x640) artwork directly as a high-quality JPEG.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q5">Do I need a Spotify Premium account?</summary>
+                    <div class="faq-answer" data-i18n="faq_a5">
+                        No Spotify account or login is required. SpotDL.cc works seamlessly for everyone without any credentials.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q6">Can I download Spotify music on iPhone, Android, and PC?</summary>
+                    <div class="faq-answer" data-i18n="faq_a6">
+                        Yes! SpotDL.cc works directly in your web browser across iOS (Safari/Chrome), Android, Windows, Mac, and Linux. No apps or extensions needed.
+                    </div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-question" data-i18n="faq_q7">How do I use the SpotDL Telegram Bot?</summary>
+                    <div class="faq-answer" data-i18n="faq_a7">
+                        Simply open Telegram, search for @SpotDL_Downloaderbot, send any Spotify track or playlist link, and download your 320kbps MP3s or ZIP archives directly on your phone!
+                    </div>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <!-- Global Floating Audio Preview Player -->
+    <div id="global-player" class="global-player hidden">
+        <div class="container player-container">
+            <img id="player-thumb" src="" alt="Thumbnail" class="player-thumb">
+            <div class="player-info">
+                <div id="player-title" class="player-title">Track Title</div>
+                <div id="player-artist" class="player-artist">Artist</div>
+            </div>
+            <div class="player-controls">
+                <button id="player-toggle-btn" class="player-btn-play">▶</button>
+                <div class="player-progress-container">
+                    <span id="player-current-time" class="player-time">0:00</span>
+                    <div class="player-progress-bar" id="player-progress-bar">
+                        <div class="player-progress-fill" id="player-progress-fill"></div>
+                    </div>
+                    <span id="player-total-time" class="player-time">0:30</span>
+                </div>
+            </div>
+            <button id="player-close-btn" class="player-btn-close" title="Close player">✕</button>
+        </div>
+        <audio id="audio-element"></audio>
     </div>
-  </div>
 
-  <script>
-    const urlInput = document.getElementById('urlInput');
-    const proxyInput = document.getElementById('proxyInput');
-    const validateBtn = document.getElementById('validateBtn');
-    const statusMsg = document.getElementById('statusMsg');
-    const metadataCard = document.getElementById('metadataCard');
-    const trackTitle = document.getElementById('trackTitle');
-    const trackSource = document.getElementById('trackSource');
-    const trackExt = document.getElementById('trackExt');
-    const trackSize = document.getElementById('trackSize');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const shareBtn = document.getElementById('shareBtn');
-    const shareBox = document.getElementById('shareBox');
-    const shareUrlInput = document.getElementById('shareUrlInput');
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <div class="footer-brand">
+                <a href="/" class="brand-logo" style="margin-bottom: 8px;">
+                    <div class="logo-mark" style="width: 32px; height: 32px;">
+                        <svg class="brand-svg" width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="spotdl-grad-f" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#1ED760" />
+                                    <stop offset="100%" stop-color="#1DB954" />
+                                </linearGradient>
+                            </defs>
+                            <rect width="36" height="36" rx="10" fill="#14171C" stroke="#1DB954" stroke-width="1.6" stroke-opacity="0.5" />
+                            <path d="M8.5 11.2C14 10 22 10 27.5 11.2" stroke="url(#spotdl-grad-f)" stroke-width="2.4" stroke-linecap="round" />
+                            <path d="M10.2 15C14 14 21.2 14 25.8 15" stroke="url(#spotdl-grad-f)" stroke-width="2.1" stroke-linecap="round" />
+                            <path d="M18 17.5V26.5M18 26.5L13.8 22.3M18 26.5L22.2 22.3" stroke="url(#spotdl-grad-f)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <span class="brand-name" style="font-size: 1.25rem;">Spot<span class="accent-dl">DL</span><span class="tld-tag">.cc</span></span>
+                </a>
+                <p data-i18n="footer_desc">Fast, high-fidelity Spotify track & playlist MP3 downloader with HD album art.</p>
+            </div>
+            <div class="footer-copy">
+                <div class="footer-links-grid">
+                    <div class="footer-nav-col">
+                        <h3 class="footer-heading">Dedicated Tools</h3>
+                        <a href="/spotify-playlist-downloader">Spotify Playlist Downloader (ZIP)</a>
+                        <a href="/spotify-to-mp3-320kbps">Spotify to MP3 320kbps</a>
+                        <a href="/spotify-album-cover-downloader">Album Cover HD Downloader</a>
+                    </div>
+                    <div class="footer-nav-col">
+                        <h3 class="footer-heading">Resources</h3>
+                        <a href="https://t.me/SpotDL_Downloaderbot" target="_blank" rel="noopener">Telegram Bot (@SpotDL_Downloaderbot)</a>
+                        <a href="/sitemap.xml" target="_blank">XML Sitemap</a>
+                    </div>
+                    <div class="footer-nav-col">
+                        <h3 class="footer-heading">Contact</h3>
+                        <a href="mailto:hi@spotdl.cc" title="Contact SpotDL Support" style="display: inline-flex; align-items: center; gap: 6px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>hi@spotdl.cc</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="footer-legal">&copy; 2026 SpotDL.cc. Built for educational & personal media archiving purposes.</div>
+            </div>
+        </div>
+    </footer>
 
-    let urlValidada = '';
-
-    function setStatus(texto, tipo = '') {
-      statusMsg.textContent = texto;
-      statusMsg.className = `status-msg ${tipo}`.trim();
-    }
-
-    function esUrlValida(cadena) {
-      try {
-        const parsed = new URL(cadena);
-        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
-      } catch {
-        return false;
-      }
-    }
-
-    function extraerMetadatos(cadena) {
-      const parsed = new URL(cadena);
-      const paramArchivo = parsed.searchParams.get('archivo');
-      const segmentos = parsed.pathname.split('/').filter(Boolean);
-      const candidato = paramArchivo || (segmentos.length > 0 ? decodeURIComponent(segmentos[segmentos.length - 1]) : 'audio_libre');
-      const nombreDecodificado = decodeURIComponent(candidato);
-
-      const coincidenciaExt = nombreDecodificado.match(/\.([a-z0-9]{2,5})$/i);
-      const extension = coincidenciaExt ? coincidenciaExt[1].toLowerCase() : 'mp3';
-
-      const tituloLimpio = nombreDecodificado
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[-_]+/g, ' ')
-        .trim() || 'Pista de audio libre';
-
-      const archivoBase = tituloLimpio
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '') || 'audio_libre';
-
-      return {
-        titulo: tituloLimpio.charAt(0).toUpperCase() + tituloLimpio.slice(1),
-        archivoBase,
-        dominio: parsed.hostname,
-        extension
-      };
-    }
-
-    function formatearBytes(bytes) {
-      if (!bytes || bytes <= 0) return 'Desconocido';
-      const mb = bytes / (1024 * 1024);
-      return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
-    }
-
-    function activarTarjeta(cadena) {
-      const datos = extraerMetadatos(cadena);
-      urlValidada = cadena;
-
-      trackTitle.textContent = datos.titulo;
-      trackSource.textContent = `Origen: ${datos.dominio}`;
-      trackExt.textContent = `Formato: .${datos.extension}`;
-      trackSize.textContent = 'Listo para guardar';
-      shareBox.classList.remove('visible');
-      metadataCard.classList.add('visible');
-      setStatus('Enlace validado. Pulsa "Forzar descarga en archivo" para guardarlo sin abrir reproductor.', 'ok');
-    }
-
-    validateBtn.addEventListener('click', () => {
-      const valor = urlInput.value.trim();
-      metadataCard.classList.remove('visible');
-      urlValidada = '';
-
-      if (!valor || !esUrlValida(valor)) {
-        setStatus('Ingresa una URL válida con http:// o https://.', 'error');
-        return;
-      }
-
-      activarTarjeta(valor);
-    });
-
-    // Descarga binaria -> Blob -> descarga local forzada (nunca abre reproductor)
-    downloadBtn.addEventListener('click', async () => {
-      if (!urlValidada) return;
-
-      const datos = extraerMetadatos(urlValidada);
-      const proxyBase = proxyInput.value.trim();
-      const urlPeticion = proxyBase
-        ? `${proxyBase}${encodeURIComponent(urlValidada)}`
-        : urlValidada;
-
-      downloadBtn.disabled = true;
-      downloadBtn.textContent = 'Descargando bytes del audio...';
-      setStatus('Obteniendo archivo completo en segundo plano (sin abrir reproductor)...', '');
-
-      try {
-        const respuesta = await fetch(urlPeticion);
-        if (!respuesta.ok) {
-          throw new Error(`HTTP ${respuesta.status}`);
-        }
-
-        const buffer = await respuesta.arrayBuffer();
-        // Forzamos tipo binario genérico para que el navegador nunca intente reproducirlo
-        const blobForzado = new Blob([buffer], { type: 'application/octet-stream' });
-        const blobUrl = URL.createObjectURL(blobForzado);
-
-        const enlace = document.createElement('a');
-        enlace.href = blobUrl;
-        enlace.download = `${datos.archivoBase}.${datos.extension}`;
-        document.body.appendChild(enlace);
-        enlace.click();
-        enlace.remove();
-
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
-        trackSize.textContent = `Tamaño: ${formatearBytes(buffer.byteLength)}`;
-        setStatus('Descarga forzada completada. Revisa tu carpeta de Descargas.', 'ok');
-      } catch (err) {
-        setStatus(
-          `No se pudieron leer los bytes del audio (${err.message}). Como este HTML no abre el reproductor, usa un enlace con CORS activo o configura el Proxy PHP arriba.`,
-          'warn'
-        );
-      } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = 'Forzar descarga en archivo';
-      }
-    });
-
-    shareBtn.addEventListener('click', async () => {
-      if (!urlValidada) return;
-
-      const urlCompartible = new URL(window.location.href);
-      urlCompartible.searchParams.set('audio', urlValidada);
-      const proxyBase = proxyInput.value.trim();
-      if (proxyBase) {
-        urlCompartible.searchParams.set('proxy', proxyBase);
-      }
-      const enlaceFinal = urlCompartible.toString();
-
-      shareUrlInput.value = enlaceFinal;
-      shareBox.classList.add('visible');
-      shareUrlInput.select();
-
-      try {
-        await navigator.clipboard.writeText(enlaceFinal);
-        setStatus('Enlace copiado al portapapeles.', 'ok');
-      } catch {
-        setStatus('Enlace generado abajo para copiarlo manualmente.', 'ok');
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      const audioParam = params.get('audio');
-      const proxyParam = params.get('proxy');
-
-      if (proxyParam) {
-        proxyInput.value = proxyParam.trim();
-      }
-      if (audioParam && esUrlValida(audioParam.trim())) {
-        const limpio = audioParam.trim();
-        urlInput.value = limpio;
-        activarTarjeta(limpio);
-      }
-    });
-  </script>
+    <!-- Deferred Non-blocking Application Scripts -->
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script defer src="/js/translations.min.js?v=6.2"></script>
+    <script defer src="/js/app.min.js?v=8.3"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"86710c91dc8c4baa82d269cd13a30e2a","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
