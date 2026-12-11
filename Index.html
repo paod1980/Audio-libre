@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Práctica: Fetch Cross-Origin con CORS Habilitado</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --error: #ef4444;
+      --warn: #d97706;
+      --success: #10b981;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    .container {
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 0.4rem 0;
+    }
+
+    p.subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 1.2rem 0;
+      line-height: 1.4;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      font-size: 0.85rem;
+      min-height: 1.3rem;
+      margin-bottom: 0.8rem;
+      line-height: 1.35;
+    }
+
+    .status-msg.error { color: var(--error); }
+    .status-msg.warn { color: var(--warn); }
+    .status-msg.ok { color: var(--success); }
+
+    .metadata-card {
+      display: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.25rem;
+      background-color: #f8fafc;
+      margin-top: 0.5rem;
+    }
+
+    .metadata-card.visible {
+      display: block;
+    }
+
+    .track-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .cover-art {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .track-info h2 {
+      font-size: 1.05rem;
+      margin: 0 0 0.2rem 0;
+      word-break: break-word;
+    }
+
+    .track-info p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge.license {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .btn-download {
+      width: 100%;
+      background-color: var(--success);
+    }
+
+    .btn-download:hover:not(:disabled) {
+      background-color: #059669;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Cliente Fetch hacia Otro Servidor</h1>
+    <p class="subtitle">Ingresa la URL del audio alojado en otro servidor (con CORS habilitado en ese servidor) para descargar el archivo completo.</p>
+
+    <div class="input-group">
+      <input type="text" id="urlInput" placeholder="http://localhost:8080/pista-libre.mp3" autocomplete="off">
+      <button id="validateBtn">Analizar</button>
+    </div>
+    <div id="statusMsg" class="status-msg"></div>
+
+    <div id="metadataCard" class="metadata-card">
+      <div class="track-header">
+        <div class="cover-art">🎵</div>
+        <div class="track-info">
+          <h2 id="trackTitle">Título de la pista</h2>
+          <p id="trackSource">Origen</p>
+        </div>
+      </div>
+
+      <div class="badges">
+        <span class="badge license">Audio Libre</span>
+        <span class="badge" id="trackExt">Formato: --</span>
+        <span class="badge" id="trackSize">Tamaño: Al descargar</span>
+      </div>
+
+      <button id="downloadBtn" class="btn-download">Descargar audio completo</button>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const validateBtn = document.getElementById('validateBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const metadataCard = document.getElementById('metadataCard');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackSource = document.getElementById('trackSource');
+    const trackExt = document.getElementById('trackExt');
+    const trackSize = document.getElementById('trackSize');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    let urlDestino = '';
+
+    function setStatus(texto, tipo = '') {
+      statusMsg.textContent = texto;
+      statusMsg.className = `status-msg ${tipo}`.trim();
+    }
+
+    function esUrlValida(cadena) {
+      try {
+        const u = new URL(cadena);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function extraerMetadatos(cadena) {
+      const u = new URL(cadena);
+      const partes = u.pathname.split('/').filter(Boolean);
+      const archivo = partes.length ? decodeURIComponent(partes[partes.length - 1]) : 'audio_libre';
+      const extMatch = archivo.match(/\.([a-z0-9]{2,5})$/i);
+      const extension = extMatch ? extMatch[1].toLowerCase() : 'mp3';
+      const tituloLimpio = archivo.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Pista libre';
+
+      return {
+        titulo: tituloLimpio.charAt(0).toUpperCase() + tituloLimpio.slice(1),
+        archivoBase: tituloLimpio.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'audio_libre',
+        origen: u.origin,
+        extension
+      };
+    }
+
+    function formatearTamano(bytes) {
+      if (!bytes) return 'Desconocido';
+      const mb = bytes / (1024 * 1024);
+      return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    validateBtn.addEventListener('click', () => {
+      const valor = urlInput.value.trim();
+      metadataCard.classList.remove('visible');
+      urlDestino = '';
+
+      if (!valor || !esUrlValida(valor)) {
+        setStatus('Ingresa una URL válida con http:// o https://.', 'error');
+        return;
+      }
+
+      const datos = extraerMetadatos(valor);
+      urlDestino = valor;
+      trackTitle.textContent = datos.titulo;
+      trackSource.textContent = `Servidor remoto: ${datos.origen}`;
+      trackExt.textContent = `Formato: .${datos.extension}`;
+      trackSize.textContent = 'Listo para descargar';
+      metadataCard.classList.add('visible');
+      setStatus('Enlace listo. Al descargar se hará la petición cross-origin al otro servidor.', 'ok');
+    });
+
+    downloadBtn.addEventListener('click', async () => {
+      if (!urlDestino) return;
+
+      const datos = extraerMetadatos(urlDestino);
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = 'Descargando...';
+      setStatus('Solicitando archivo al otro servidor...', '');
+
+      try {
+        // mode: 'cors' es el comportamiento por defecto en fetch() hacia otro origen
+        const resp = await fetch(urlDestino, { mode: 'cors' });
+        if (!resp.ok) {
+          throw new Error(`El servidor respondió con estado HTTP ${resp.status}`);
+        }
+
+        const blob = await resp.blob();
+        const urlBlob = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = urlBlob;
+        a.download = `${datos.archivoBase}.${datos.extension}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(urlBlob), 1000);
+
+        trackSize.textContent = `Tamaño: ${formatearTamano(blob.size)}`;
+        setStatus('Archivo completo descargado correctamente.', 'ok');
+      } catch (err) {
+        setStatus(
+          `Error en fetch(): ${err.message}. Verifica que el otro servidor envíe Access-Control-Allow-Origin: * y esté en línea.`,
+          'warn'
+        );
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = 'Descargar audio completo';
+      }
+    });
+  </script>
+</body>
+</html>
