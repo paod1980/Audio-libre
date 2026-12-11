@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Práctica: Fetch Cross-Origin con CORS Habilitado</title>
+  <title>Descargador de Audio Libre — Descarga Directa</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -15,6 +15,7 @@
       --error: #ef4444;
       --warn: #d97706;
       --success: #10b981;
+      --secondary: #475569;
     }
 
     body {
@@ -35,7 +36,7 @@
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
     }
 
     h1 {
@@ -48,6 +49,24 @@
       font-size: 0.9rem;
       margin: 0 0 1.2rem 0;
       line-height: 1.4;
+    }
+
+    .teacher-note {
+      background: #f0fdf4;
+      border-left: 4px solid var(--success);
+      padding: 0.75rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #14532d;
+      margin-bottom: 1.2rem;
+      line-height: 1.4;
+    }
+
+    .teacher-note code {
+      background: #dcfce7;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .input-group {
@@ -63,6 +82,7 @@
       border-radius: 8px;
       font-size: 0.95rem;
       outline: none;
+      transition: border-color 0.2s;
     }
 
     input[type="text"]:focus {
@@ -77,15 +97,11 @@
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
     }
 
     button:hover:not(:disabled) {
       background-color: var(--primary-hover);
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
     }
 
     .status-msg {
@@ -106,6 +122,7 @@
       padding: 1.25rem;
       background-color: #f8fafc;
       margin-top: 0.5rem;
+      animation: fadeIn 0.25s ease;
     }
 
     .metadata-card.visible {
@@ -120,15 +137,15 @@
     }
 
     .cover-art {
-      width: 56px;
-      height: 56px;
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
       border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       flex-shrink: 0;
     }
 
@@ -166,24 +183,78 @@
       color: #166534;
     }
 
-    .btn-download {
-      width: 100%;
-      background-color: var(--success);
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
     }
 
-    .btn-download:hover:not(:disabled) {
+    .btn-download-link {
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      text-decoration: none;
+      background-color: var(--success);
+      color: white;
+      padding: 0.78rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      display: inline-block;
+      transition: background-color 0.2s;
+    }
+
+    .btn-download-link:hover {
       background-color: #059669;
+    }
+
+    .btn-share {
+      width: 100%;
+      background-color: var(--secondary);
+      font-size: 0.9rem;
+    }
+
+    .btn-share:hover {
+      background-color: #334155;
+    }
+
+    .share-box {
+      display: none;
+      margin-top: 0.5rem;
+    }
+
+    .share-box.visible {
+      display: block;
+    }
+
+    .share-box input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.8rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #334155;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <h1>Cliente Fetch hacia Otro Servidor</h1>
-    <p class="subtitle">Ingresa la URL del audio alojado en otro servidor (con CORS habilitado en ese servidor) para descargar el archivo completo.</p>
+    <h1>Descargador de Audio Libre</h1>
+    <p class="subtitle">Valida enlaces de pistas libres, muestra metadatos, dispara la descarga directa y genera un enlace para compartir.</p>
+
+    <div class="teacher-note">
+      <strong>Modo descarga directa:</strong> Usa un enlace <code>&lt;a href="..." download&gt;</code> en lugar de <code>fetch()</code>, evitando bloqueos CORS en el navegador al leer respuestas de otros dominios.
+    </div>
 
     <div class="input-group">
-      <input type="text" id="urlInput" placeholder="http://localhost:8080/pista-libre.mp3" autocomplete="off">
+      <input type="text" id="urlInput" placeholder="https://ejemplo.com/musica/pista-libre.mp3" autocomplete="off">
       <button id="validateBtn">Analizar</button>
     </div>
     <div id="statusMsg" class="status-msg"></div>
@@ -198,12 +269,23 @@
       </div>
 
       <div class="badges">
-        <span class="badge license">Audio Libre</span>
+        <span class="badge license">Audio Libre / CC</span>
         <span class="badge" id="trackExt">Formato: --</span>
-        <span class="badge" id="trackSize">Tamaño: Al descargar</span>
+        <span class="badge">Modo: Descarga directa</span>
       </div>
 
-      <button id="downloadBtn" class="btn-download">Descargar audio completo</button>
+      <div class="actions">
+        <a id="directDownloadLink" class="btn-download-link" href="#" download rel="noopener noreferrer">
+          Descargar audio completo
+        </a>
+        <button id="shareBtn" type="button" class="btn-share">
+          Copiar enlace directo para enviar
+        </button>
+      </div>
+
+      <div id="shareBox" class="share-box">
+        <input type="text" id="shareUrlInput" readonly>
+      </div>
     </div>
   </div>
 
@@ -215,10 +297,12 @@
     const trackTitle = document.getElementById('trackTitle');
     const trackSource = document.getElementById('trackSource');
     const trackExt = document.getElementById('trackExt');
-    const trackSize = document.getElementById('trackSize');
-    const downloadBtn = document.getElementById('downloadBtn');
+    const directDownloadLink = document.getElementById('directDownloadLink');
+    const shareBtn = document.getElementById('shareBtn');
+    const shareBox = document.getElementById('shareBox');
+    const shareUrlInput = document.getElementById('shareUrlInput');
 
-    let urlDestino = '';
+    let urlValidada = '';
 
     function setStatus(texto, tipo = '') {
       statusMsg.textContent = texto;
@@ -227,90 +311,108 @@
 
     function esUrlValida(cadena) {
       try {
-        const u = new URL(cadena);
-        return u.protocol === 'http:' || u.protocol === 'https:';
+        const parsed = new URL(cadena);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
       } catch {
         return false;
       }
     }
 
     function extraerMetadatos(cadena) {
-      const u = new URL(cadena);
-      const partes = u.pathname.split('/').filter(Boolean);
-      const archivo = partes.length ? decodeURIComponent(partes[partes.length - 1]) : 'audio_libre';
-      const extMatch = archivo.match(/\.([a-z0-9]{2,5})$/i);
-      const extension = extMatch ? extMatch[1].toLowerCase() : 'mp3';
-      const tituloLimpio = archivo.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Pista libre';
+      const parsed = new URL(cadena);
+      const paramArchivo = parsed.searchParams.get('archivo');
+      const segmentos = parsed.pathname.split('/').filter(Boolean);
+      const candidato = paramArchivo || (segmentos.length > 0 ? decodeURIComponent(segmentos[segmentos.length - 1]) : 'audio_libre');
+      const nombreDecodificado = decodeURIComponent(candidato);
+
+      const coincidenciaExt = nombreDecodificado.match(/\.([a-z0-9]{2,5})$/i);
+      const extension = coincidenciaExt ? coincidenciaExt[1].toLowerCase() : 'mp3';
+
+      const tituloLimpio = nombreDecodificado
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[-_]+/g, ' ')
+        .trim() || 'Pista de audio libre';
+
+      const nombreArchivo = tituloLimpio
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || 'audio_libre';
 
       return {
         titulo: tituloLimpio.charAt(0).toUpperCase() + tituloLimpio.slice(1),
-        archivoBase: tituloLimpio.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'audio_libre',
-        origen: u.origin,
+        nombreDescarga: `${nombreArchivo}.${extension}`,
+        dominio: parsed.hostname,
         extension
       };
     }
 
-    function formatearTamano(bytes) {
-      if (!bytes) return 'Desconocido';
-      const mb = bytes / (1024 * 1024);
-      return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
+    function configurarTarjeta(cadena) {
+      const datos = extraerMetadatos(cadena);
+      urlValidada = cadena;
+
+      trackTitle.textContent = datos.titulo;
+      trackSource.textContent = `Origen: ${datos.dominio}`;
+      trackExt.textContent = `Formato: .${datos.extension}`;
+
+      // Configuramos directamente el enlace de descarga sin fetch()
+      directDownloadLink.href = cadena;
+      directDownloadLink.download = datos.nombreDescarga;
+
+      shareBox.classList.remove('visible');
+      metadataCard.classList.add('visible');
+      setStatus('Enlace válido. Haz clic en "Descargar audio completo" o copia el enlace para enviarlo.', 'ok');
     }
 
     validateBtn.addEventListener('click', () => {
       const valor = urlInput.value.trim();
       metadataCard.classList.remove('visible');
-      urlDestino = '';
+      urlValidada = '';
+      directDownloadLink.href = '#';
 
-      if (!valor || !esUrlValida(valor)) {
-        setStatus('Ingresa una URL válida con http:// o https://.', 'error');
+      if (!valor) {
+        setStatus('Ingresa un enlace de audio para analizarlo.', 'error');
         return;
       }
 
-      const datos = extraerMetadatos(valor);
-      urlDestino = valor;
-      trackTitle.textContent = datos.titulo;
-      trackSource.textContent = `Servidor remoto: ${datos.origen}`;
-      trackExt.textContent = `Formato: .${datos.extension}`;
-      trackSize.textContent = 'Listo para descargar';
-      metadataCard.classList.add('visible');
-      setStatus('Enlace listo. Al descargar se hará la petición cross-origin al otro servidor.', 'ok');
+      if (!esUrlValida(valor)) {
+        setStatus('Estructura inválida. Verifica que comience con http:// o https:// y tenga un dominio válido.', 'error');
+        return;
+      }
+
+      configurarTarjeta(valor);
     });
 
-    downloadBtn.addEventListener('click', async () => {
-      if (!urlDestino) return;
+    directDownloadLink.addEventListener('click', () => {
+      if (!urlValidada) return;
+      setStatus('Iniciando descarga directa del archivo...', 'ok');
+    });
 
-      const datos = extraerMetadatos(urlDestino);
-      downloadBtn.disabled = true;
-      downloadBtn.textContent = 'Descargando...';
-      setStatus('Solicitando archivo al otro servidor...', '');
+    shareBtn.addEventListener('click', async () => {
+      if (!urlValidada) return;
+
+      const urlCompartible = new URL(window.location.href);
+      urlCompartible.searchParams.set('audio', urlValidada);
+      const enlaceFinal = urlCompartible.toString();
+
+      shareUrlInput.value = enlaceFinal;
+      shareBox.classList.add('visible');
+      shareUrlInput.select();
 
       try {
-        // mode: 'cors' es el comportamiento por defecto en fetch() hacia otro origen
-        const resp = await fetch(urlDestino, { mode: 'cors' });
-        if (!resp.ok) {
-          throw new Error(`El servidor respondió con estado HTTP ${resp.status}`);
-        }
+        await navigator.clipboard.writeText(enlaceFinal);
+        setStatus('Enlace directo copiado al portapapeles.', 'ok');
+      } catch {
+        setStatus('Enlace generado abajo. Cópialo manualmente para enviarlo.', 'ok');
+      }
+    });
 
-        const blob = await resp.blob();
-        const urlBlob = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = urlBlob;
-        a.download = `${datos.archivoBase}.${datos.extension}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(urlBlob), 1000);
-
-        trackSize.textContent = `Tamaño: ${formatearTamano(blob.size)}`;
-        setStatus('Archivo completo descargado correctamente.', 'ok');
-      } catch (err) {
-        setStatus(
-          `Error en fetch(): ${err.message}. Verifica que el otro servidor envíe Access-Control-Allow-Origin: * y esté en línea.`,
-          'warn'
-        );
-      } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = 'Descargar audio completo';
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const audioParam = params.get('audio');
+      if (audioParam && esUrlValida(audioParam.trim())) {
+        const limpio = audioParam.trim();
+        urlInput.value = limpio;
+        configurarTarjeta(limpio);
       }
     });
   </script>
