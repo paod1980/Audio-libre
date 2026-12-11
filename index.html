@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Práctica: Consulta a Backend para Metadatos y Audio</title>
+  <title>Práctica: Metadatos Reales (oEmbed) y Consulta por Metadatos</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -15,6 +15,8 @@
       --error: #ef4444;
       --warn: #d97706;
       --success: #10b981;
+      --info-bg: #eff6ff;
+      --info-border: #2563eb;
     }
 
     body {
@@ -35,7 +37,7 @@
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
     }
 
     h1 {
@@ -50,44 +52,34 @@
       line-height: 1.4;
     }
 
-    .label {
-      display: block;
+    .edu-box {
+      background: var(--info-bg);
+      border-left: 4px solid var(--info-border);
+      padding: 0.75rem 0.9rem;
+      border-radius: 6px;
       font-size: 0.82rem;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 0.35rem;
+      color: #1e3a8a;
+      margin-bottom: 1.15rem;
+      line-height: 1.4;
     }
 
     .input-group {
       display: flex;
       gap: 0.5rem;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.5rem;
     }
 
     input[type="text"] {
       flex: 1;
-      padding: 0.72rem;
+      padding: 0.75rem;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 0.92rem;
       outline: none;
-      width: 100%;
-      box-sizing: border-box;
     }
 
     input[type="text"]:focus {
       border-color: var(--primary);
-    }
-
-    .backend-box {
-      margin-bottom: 0.8rem;
-    }
-
-    .backend-box small {
-      display: block;
-      color: var(--muted);
-      font-size: 0.78rem;
-      margin-top: 0.25rem;
     }
 
     button {
@@ -121,7 +113,7 @@
     .status-msg.warn { color: var(--warn); }
     .status-msg.ok { color: var(--success); }
 
-    .metadata-card {
+    .card {
       display: none;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
@@ -130,47 +122,46 @@
       margin-top: 0.5rem;
     }
 
-    .metadata-card.visible {
+    .card.visible {
       display: block;
     }
 
-    .track-header {
+    .header-row {
       display: flex;
       align-items: center;
       gap: 1rem;
       margin-bottom: 1rem;
     }
 
-    .cover-art {
-      width: 58px;
-      height: 58px;
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    .thumb {
+      width: 68px;
+      height: 68px;
       border-radius: 8px;
+      object-fit: cover;
+      background: #dbeafe;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: white;
       font-size: 1.6rem;
       flex-shrink: 0;
     }
 
-    .track-info h2 {
+    .info h2 {
       font-size: 1.05rem;
-      margin: 0 0 0.2rem 0;
+      margin: 0 0 0.25rem 0;
       word-break: break-word;
     }
 
-    .track-info p {
+    .info p {
       margin: 0;
       font-size: 0.84rem;
       color: var(--muted);
-      word-break: break-all;
     }
 
     .badges {
       display: flex;
       gap: 0.45rem;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
       flex-wrap: wrap;
     }
 
@@ -183,72 +174,109 @@
       font-weight: 600;
     }
 
-    .badge.ok {
-      background: #dcfce7;
-      color: #166534;
+    .badge.warn {
+      background: #fef3c7;
+      color: #92400e;
     }
 
-    .btn-download {
+    .notice {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.82rem;
+      color: #334155;
+      margin-bottom: 1rem;
+      line-height: 1.4;
+    }
+
+    .btn-lookup {
       width: 100%;
-      background-color: var(--success);
+      background-color: #0f766e;
     }
 
-    .btn-download:hover:not(:disabled) {
-      background-color: #059669;
+    .btn-lookup:hover:not(:disabled) {
+      background-color: #115e59;
+    }
+
+    .matches-box {
+      margin-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 0.9rem;
+      display: none;
+    }
+
+    .matches-box.visible {
+      display: block;
+    }
+
+    .match-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.83rem;
     }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <h1>Cliente Conectado a Backend</h1>
-    <p class="subtitle">Envía el enlace al backend para consultar metadatos y solicitar el archivo desde el servidor (sin generar audio sintético en el navegador).</p>
+    <h1>Metadatos Reales y Consulta por Metadatos</h1>
+    <p class="subtitle">Sin servidor propio: lee metadatos públicos de un enlace de Spotify vía <code>oEmbed</code> y muestra cómo buscar coincidencias de metadatos en una API pública.</p>
 
-    <label class="label" for="urlInput">Enlace de canción o playlist</label>
+    <div class="edu-box">
+      <strong>Enfoque de clase:</strong> Obtener metadatos públicos (título, portada, proveedor) es distinto a descargar audio protegido. Este ejemplo no descarga pistas protegidas ni elude restricciones de plataforma.
+    </div>
+
     <div class="input-group">
-      <input type="text" id="urlInput" placeholder="https://ejemplo.com/pista-libre.mp3" autocomplete="off">
-      <button id="searchBtn">Buscar en backend</button>
+      <input type="text" id="urlInput" placeholder="https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT" autocomplete="off">
+      <button id="fetchMetaBtn">Obtener metadatos</button>
     </div>
-
-    <div class="backend-box">
-      <label class="label" for="backendInput">URL de tu endpoint backend</label>
-      <input type="text" id="backendInput" value="https://tu-servidor.com/api/resolver-audio.php" autocomplete="off">
-      <small>Debe aceptar <code>?url=...</code> (o POST JSON) y responder con CORS (<code>Access-Control-Allow-Origin: *</code>).</small>
-    </div>
-
     <div id="statusMsg" class="status-msg"></div>
 
-    <div id="metadataCard" class="metadata-card">
-      <div class="track-header">
-        <div class="cover-art">🔎</div>
-        <div class="track-info">
+    <div id="resultCard" class="card">
+      <div class="header-row">
+        <img id="thumbImg" class="thumb" alt="Portada del recurso">
+        <div class="info">
           <h2 id="metaTitle">Título</h2>
-          <p id="metaArtist">Artista / Fuente</p>
+          <p id="metaProvider">Proveedor</p>
         </div>
       </div>
 
       <div class="badges">
-        <span class="badge ok" id="metaLicense">Licencia: --</span>
-        <span class="badge" id="metaFormat">Formato: --</span>
+        <span class="badge" id="metaType">Tipo: --</span>
+        <span class="badge warn">Streaming protegido (sin descarga libre)</span>
       </div>
 
-      <button id="downloadBtn" class="btn-download" disabled>Descargar desde backend</button>
+      <div class="notice">
+        <strong>Explicación técnica:</strong> El endpoint <code>open.spotify.com/oembed</code> devuelve metadatos públicos del enlace, pero no entrega archivos de audio descargables. Abajo puedes probar cómo se usa el título extraído para consultar una API pública de catálogo (iTunes Search) con fines didácticos.
+      </div>
+
+      <button id="lookupCatalogBtn" type="button" class="btn-lookup">Buscar metadatos similares en API pública</button>
+
+      <div id="matchesBox" class="matches-box">
+        <strong>Resultados de consulta de metadatos:</strong>
+        <div id="matchesList"></div>
+      </div>
     </div>
   </div>
 
   <script>
     const urlInput = document.getElementById('urlInput');
-    const backendInput = document.getElementById('backendInput');
-    const searchBtn = document.getElementById('searchBtn');
+    const fetchMetaBtn = document.getElementById('fetchMetaBtn');
     const statusMsg = document.getElementById('statusMsg');
-    const metadataCard = document.getElementById('metadataCard');
+    const resultCard = document.getElementById('resultCard');
+    const thumbImg = document.getElementById('thumbImg');
     const metaTitle = document.getElementById('metaTitle');
-    const metaArtist = document.getElementById('metaArtist');
-    const metaLicense = document.getElementById('metaLicense');
-    const metaFormat = document.getElementById('metaFormat');
-    const downloadBtn = document.getElementById('downloadBtn');
+    const metaProvider = document.getElementById('metaProvider');
+    const metaType = document.getElementById('metaType');
+    const lookupCatalogBtn = document.getElementById('lookupCatalogBtn');
+    const matchesBox = document.getElementById('matchesBox');
+    const matchesList = document.getElementById('matchesList');
 
-    let datosBackend = null;
+    let ultimoTitulo = '';
 
     function setStatus(texto, tipo = '') {
       statusMsg.textContent = texto;
@@ -264,100 +292,91 @@
       }
     }
 
-    searchBtn.addEventListener('click', async () => {
-      const enlaceAudio = urlInput.value.trim();
-      const endpoint = backendInput.value.trim();
+    fetchMetaBtn.addEventListener('click', async () => {
+      const enlace = urlInput.value.trim();
+      resultCard.classList.remove('visible');
+      matchesBox.classList.remove('visible');
+      matchesList.innerHTML = '';
+      ultimoTitulo = '';
 
-      metadataCard.classList.remove('visible');
-      downloadBtn.disabled = true;
-      datosBackend = null;
-
-      if (!enlaceAudio || !esUrlValida(enlaceAudio)) {
-        setStatus('Ingresa un enlace válido con http:// o https://.', 'error');
+      if (!enlace || !esUrlValida(enlace)) {
+        setStatus('Ingresa una URL válida (por ejemplo, un enlace público de Spotify).', 'error');
         return;
       }
 
-      if (!endpoint || !esUrlValida(endpoint)) {
-        setStatus('Configura una URL válida para tu endpoint backend.', 'error');
-        return;
-      }
-
-      searchBtn.disabled = true;
-      searchBtn.textContent = 'Consultando...';
-      setStatus('Consultando al backend...', '');
+      fetchMetaBtn.disabled = true;
+      fetchMetaBtn.textContent = 'Consultando...';
+      setStatus('Consultando metadatos públicos vía oEmbed...', '');
 
       try {
-        const consultaUrl = new URL(endpoint);
-        consultaUrl.searchParams.set('url', enlaceAudio);
+        const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(enlace)}`;
+        const resp = await fetch(oembedUrl);
 
-        const resp = await fetch(consultaUrl.toString());
         if (!resp.ok) {
-          throw new Error(`El backend respondió HTTP ${resp.status}`);
+          throw new Error(`Respuesta HTTP ${resp.status}`);
         }
 
-        // Esperamos un JSON del backend, por ejemplo:
-        // { "titulo": "...", "artista": "...", "licencia": "CC0", "formato": "mp3", "urlDescarga": "https://..." }
         const data = await resp.json();
+        ultimoTitulo = data.title || 'Recurso sin título';
 
-        if (!data || !data.urlDescarga) {
-          throw new Error('El backend no devolvió una urlDescarga válida.');
+        metaTitle.textContent = ultimoTitulo;
+        metaProvider.textContent = `Proveedor: ${data.provider_name || 'Spotify'}`;
+        metaType.textContent = `Tipo: ${data.type || 'rich'}`;
+
+        if (data.thumbnail_url) {
+          thumbImg.src = data.thumbnail_url;
+          thumbImg.style.display = 'block';
+        } else {
+          thumbImg.style.display = 'none';
         }
 
-        datosBackend = data;
-        metaTitle.textContent = data.titulo || 'Pista encontrada';
-        metaArtist.textContent = data.artista || 'Fuente del backend';
-        metaLicense.textContent = `Licencia: ${data.licencia || 'Verificar'}`;
-        metaFormat.textContent = `Formato: .${(data.formato || 'mp3').replace(/^\./, '')}`;
-
-        metadataCard.classList.add('visible');
-        downloadBtn.disabled = false;
-        setStatus('Metadatos recibidos desde el backend. Listo para descargar.', 'ok');
+        resultCard.classList.add('visible');
+        setStatus('Metadatos públicos cargados correctamente.', 'ok');
       } catch (err) {
-        setStatus(
-          `No se pudo consultar el backend (${err.message}). Revisa que el backend exista, tenga CORS activo y devuelva JSON.`,
-          'warn'
-        );
+        setStatus(`No se pudieron leer metadatos (${err.message}). Verifica que el enlace sea público y válido.`, 'warn');
       } finally {
-        searchBtn.disabled = false;
-        searchBtn.textContent = 'Buscar en backend';
+        fetchMetaBtn.disabled = false;
+        fetchMetaBtn.textContent = 'Obtener metadatos';
       }
     });
 
-    downloadBtn.addEventListener('click', async () => {
-      if (!datosBackend || !datosBackend.urlDescarga) return;
+    lookupCatalogBtn.addEventListener('click', async () => {
+      if (!ultimoTitulo) return;
 
-      downloadBtn.disabled = true;
-      downloadBtn.textContent = 'Descargando archivo...';
-      setStatus('Solicitando archivo resuelto por el backend...', '');
+      lookupCatalogBtn.disabled = true;
+      lookupCatalogBtn.textContent = 'Buscando metadatos...';
+      matchesBox.classList.remove('visible');
+      matchesList.innerHTML = '';
 
       try {
-        const resp = await fetch(datosBackend.urlDescarga);
+        const termino = encodeURIComponent(ultimoTitulo);
+        const apiUrl = `https://itunes.apple.com/search?term=${termino}&media=music&limit=3`;
+        const resp = await fetch(apiUrl);
         if (!resp.ok) {
           throw new Error(`HTTP ${resp.status}`);
         }
 
-        const blob = await resp.blob();
-        const ext = (datosBackend.formato || 'mp3').replace(/^\./, '');
-        const nombreBase = (datosBackend.titulo || 'audio_backend')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .replace(/^_|_$/g, '') || 'audio_backend';
+        const json = await resp.json();
+        const resultados = json.results || [];
 
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `${nombreBase}.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        if (resultados.length === 0) {
+          matchesList.innerHTML = '<div class="match-item">No se encontraron coincidencias en la consulta de prueba.</div>';
+        } else {
+          matchesList.innerHTML = resultados.map(item => `
+            <div class="match-item">
+              <strong>${item.trackName || 'Sin título'}</strong> — ${item.artistName || 'Artista desconocido'}<br>
+              <small>Álbum: ${item.collectionName || 'N/A'}</small>
+            </div>
+          `).join('');
+        }
 
-        setStatus('Archivo descargado correctamente desde el backend.', 'ok');
+        matchesBox.classList.add('visible');
+        setStatus('Consulta de metadatos completada.', 'ok');
       } catch (err) {
-        setStatus(`Error al descargar el archivo (${err.message}).`, 'warn');
+        setStatus(`Error al consultar metadatos externos (${err.message}).`, 'warn');
       } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = 'Descargar desde backend';
+        lookupCatalogBtn.disabled = false;
+        lookupCatalogBtn.textContent = 'Buscar metadatos similares en API pública';
       }
     });
   </script>
