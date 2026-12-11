@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulador Didáctico: Metadatos de Playlist y Audio Libre</title>
+  <title>Práctica: Consulta a Backend para Metadatos y Audio</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -15,8 +15,6 @@
       --error: #ef4444;
       --warn: #d97706;
       --success: #10b981;
-      --info-bg: #eff6ff;
-      --info-border: #3b82f6;
     }
 
     body {
@@ -52,34 +50,44 @@
       line-height: 1.4;
     }
 
-    .sim-banner {
-      background: var(--info-bg);
-      border-left: 4px solid var(--info-border);
-      padding: 0.75rem 0.9rem;
-      border-radius: 6px;
+    .label {
+      display: block;
       font-size: 0.82rem;
-      color: #1e3a8a;
-      margin-bottom: 1.15rem;
-      line-height: 1.4;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.35rem;
     }
 
     .input-group {
       display: flex;
       gap: 0.5rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.75rem;
     }
 
     input[type="text"] {
       flex: 1;
-      padding: 0.75rem;
+      padding: 0.72rem;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 0.92rem;
       outline: none;
+      width: 100%;
+      box-sizing: border-box;
     }
 
     input[type="text"]:focus {
       border-color: var(--primary);
+    }
+
+    .backend-box {
+      margin-bottom: 0.8rem;
+    }
+
+    .backend-box small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 0.25rem;
     }
 
     button {
@@ -120,7 +128,6 @@
       padding: 1.25rem;
       background-color: #f8fafc;
       margin-top: 0.5rem;
-      animation: fadeIn 0.25s ease;
     }
 
     .metadata-card.visible {
@@ -135,9 +142,9 @@
     }
 
     .cover-art {
-      width: 60px;
-      height: 60px;
-      background: linear-gradient(135deg, #2563eb, #10b981);
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -163,7 +170,7 @@
     .badges {
       display: flex;
       gap: 0.45rem;
-      margin-bottom: 0.9rem;
+      margin-bottom: 1rem;
       flex-wrap: wrap;
     }
 
@@ -176,25 +183,9 @@
       font-weight: 600;
     }
 
-    .badge.sim {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .badge.free {
+    .badge.ok {
       background: #dcfce7;
       color: #166534;
-    }
-
-    .meta-details {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.75rem 0.9rem;
-      font-size: 0.82rem;
-      color: #334155;
-      margin-bottom: 1rem;
-      line-height: 1.45;
     }
 
     .btn-download {
@@ -205,63 +196,59 @@
     .btn-download:hover:not(:disabled) {
       background-color: #059669;
     }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <h1>Simulador de Metadatos y Audio Libre</h1>
-    <p class="subtitle">Pega una URL de playlist o pista para inspeccionar cómo se leen metadatos y probar la descarga de una pista de demostración libre.</p>
+    <h1>Cliente Conectado a Backend</h1>
+    <p class="subtitle">Envía el enlace al backend para consultar metadatos y solicitar el archivo desde el servidor (sin generar audio sintético en el navegador).</p>
 
-    <div class="sim-banner">
-      <strong>Fines educativos:</strong> Este simulador muestra cómo se extraen datos de una URL y explica que las plataformas de streaming protegen su audio. La descarga genera una pista didáctica libre de derechos en tu navegador.
-    </div>
-
+    <label class="label" for="urlInput">Enlace de canción o playlist</label>
     <div class="input-group">
-      <input type="text" id="urlInput" placeholder="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" autocomplete="off">
-      <button id="analyzeBtn">Leer metadatos</button>
+      <input type="text" id="urlInput" placeholder="https://ejemplo.com/pista-libre.mp3" autocomplete="off">
+      <button id="searchBtn">Buscar en backend</button>
     </div>
+
+    <div class="backend-box">
+      <label class="label" for="backendInput">URL de tu endpoint backend</label>
+      <input type="text" id="backendInput" value="https://tu-servidor.com/api/resolver-audio.php" autocomplete="off">
+      <small>Debe aceptar <code>?url=...</code> (o POST JSON) y responder con CORS (<code>Access-Control-Allow-Origin: *</code>).</small>
+    </div>
+
     <div id="statusMsg" class="status-msg"></div>
 
     <div id="metadataCard" class="metadata-card">
       <div class="track-header">
-        <div class="cover-art">🎧</div>
+        <div class="cover-art">🔎</div>
         <div class="track-info">
-          <h2 id="metaTitle">Título simulado</h2>
-          <p id="metaOrigin">Origen / Tipo de recurso</p>
+          <h2 id="metaTitle">Título</h2>
+          <p id="metaArtist">Artista / Fuente</p>
         </div>
       </div>
 
       <div class="badges">
-        <span class="badge sim" id="metaMode">Metadatos simulados</span>
-        <span class="badge free">Descarga: Muestra CC0 (WAV)</span>
-        <span class="badge" id="metaId">ID: --</span>
+        <span class="badge ok" id="metaLicense">Licencia: --</span>
+        <span class="badge" id="metaFormat">Formato: --</span>
       </div>
 
-      <div class="meta-details" id="metaExplanation"></div>
-
-      <button id="downloadBtn" class="btn-download">Descargar pista de práctica libre (.wav)</button>
+      <button id="downloadBtn" class="btn-download" disabled>Descargar desde backend</button>
     </div>
   </div>
 
   <script>
     const urlInput = document.getElementById('urlInput');
-    const analyzeBtn = document.getElementById('analyzeBtn');
+    const backendInput = document.getElementById('backendInput');
+    const searchBtn = document.getElementById('searchBtn');
     const statusMsg = document.getElementById('statusMsg');
     const metadataCard = document.getElementById('metadataCard');
     const metaTitle = document.getElementById('metaTitle');
-    const metaOrigin = document.getElementById('metaOrigin');
-    const metaMode = document.getElementById('metaMode');
-    const metaId = document.getElementById('metaId');
-    const metaExplanation = document.getElementById('metaExplanation');
+    const metaArtist = document.getElementById('metaArtist');
+    const metaLicense = document.getElementById('metaLicense');
+    const metaFormat = document.getElementById('metaFormat');
     const downloadBtn = document.getElementById('downloadBtn');
 
-    let metadatosActuales = null;
+    let datosBackend = null;
 
     function setStatus(texto, tipo = '') {
       statusMsg.textContent = texto;
@@ -271,123 +258,107 @@
     function esUrlValida(cadena) {
       try {
         const u = new URL(cadena);
-        return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.');
+        return u.protocol === 'http:' || u.protocol === 'https:';
       } catch {
         return false;
       }
     }
 
-    function construirMetadatosSimulados(cadena) {
-      const u = new URL(cadena);
-      const host = u.hostname.toLowerCase();
-      const segmentos = u.pathname.split('/').filter(Boolean);
+    searchBtn.addEventListener('click', async () => {
+      const enlaceAudio = urlInput.value.trim();
+      const endpoint = backendInput.value.trim();
 
-      if (host.includes('spotify.com')) {
-        const tipo = segmentos[0] || 'recurso';
-        const id = segmentos[1] || 'sin_id';
-        const etiquetaTipo = tipo === 'playlist' ? 'Playlist' : tipo === 'track' ? 'Pista' : 'Recurso';
-
-        return {
-          titulo: `${etiquetaTipo} detectada (${id.slice(0, 10)}...)`,
-          origen: `Plataforma de streaming: ${u.hostname}`,
-          idTexto: `ID: ${id}`,
-          modoBadge: 'Simulación de streaming',
-          archivoDescarga: `practica_libre_${tipo}_${id.slice(0, 8)}.wav`,
-          explicacion: `<strong>¿Qué ocurre en la realidad?</strong> Una URL de Spotify identifica un recurso dentro de su catálogo/streaming y requiere permisos o APIs; no expone un archivo MP3 público abierto vía <code>fetch()</code>. Para la práctica, se descargará un audio didáctico libre de derechos.`
-        };
-      }
-
-      const ultimo = segmentos.length ? decodeURIComponent(segmentos[segmentos.length - 1]) : 'pista_libre';
-      const limpio = ultimo.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Pista libre';
-      const slug = limpio.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'pista_libre';
-
-      return {
-        titulo: limpio.charAt(0).toUpperCase() + limpio.slice(1),
-        origen: `Dominio: ${u.hostname}`,
-        idTexto: `Ruta: /${segmentos.join('/')}`,
-        modoBadge: 'Análisis de URL',
-        archivoDescarga: `${slug}_practica_libre.wav`,
-        explicacion: `<strong>Análisis de enlace:</strong> Se extrajo el nombre base desde la ruta de la URL. Recuerda verificar siempre que el audio tenga licencia libre de derechos y que el servidor permita su descarga.`
-      };
-    }
-
-    // Genera un archivo WAV didáctico libre de derechos en memoria
-    function generarAudioDidacticoWAV() {
-      const sampleRate = 44100;
-      const seconds = 2;
-      const numSamples = sampleRate * seconds;
-      const buffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(buffer);
-
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
-      };
-
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, numSamples * 2, true);
-
-      // Arpegio simple de práctica (Do - Mi - Sol)
-      const notas = [261.63, 329.63, 392.00];
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        const idxNota = Math.min(notas.length - 1, Math.floor((t / seconds) * notas.length));
-        const freq = notas[idxNota];
-        const env = Math.min(1, t * 15) * Math.max(0, 1 - t / seconds);
-        const sample = Math.sin(2 * Math.PI * freq * t) * env * 0.45;
-        view.setInt16(44 + i * 2, sample * 32767, true);
-      }
-
-      return new Blob([view], { type: 'audio/wav' });
-    }
-
-    analyzeBtn.addEventListener('click', () => {
-      const valor = urlInput.value.trim();
       metadataCard.classList.remove('visible');
-      metadatosActuales = null;
+      downloadBtn.disabled = true;
+      datosBackend = null;
 
-      if (!valor || !esUrlValida(valor)) {
-        setStatus('Ingresa un enlace válido que comience con http:// o https://.', 'error');
+      if (!enlaceAudio || !esUrlValida(enlaceAudio)) {
+        setStatus('Ingresa un enlace válido con http:// o https://.', 'error');
         return;
       }
 
-      metadatosActuales = construirMetadatosSimulados(valor);
-      metaTitle.textContent = metadatosActuales.titulo;
-      metaOrigin.textContent = metadatosActuales.origen;
-      metaMode.textContent = metadatosActuales.modoBadge;
-      metaId.textContent = metadatosActuales.idTexto;
-      metaExplanation.innerHTML = metadatosActuales.explicacion;
+      if (!endpoint || !esUrlValida(endpoint)) {
+        setStatus('Configura una URL válida para tu endpoint backend.', 'error');
+        return;
+      }
 
-      metadataCard.classList.add('visible');
-      setStatus('Metadatos cargados para la práctica.', 'ok');
+      searchBtn.disabled = true;
+      searchBtn.textContent = 'Consultando...';
+      setStatus('Consultando al backend...', '');
+
+      try {
+        const consultaUrl = new URL(endpoint);
+        consultaUrl.searchParams.set('url', enlaceAudio);
+
+        const resp = await fetch(consultaUrl.toString());
+        if (!resp.ok) {
+          throw new Error(`El backend respondió HTTP ${resp.status}`);
+        }
+
+        // Esperamos un JSON del backend, por ejemplo:
+        // { "titulo": "...", "artista": "...", "licencia": "CC0", "formato": "mp3", "urlDescarga": "https://..." }
+        const data = await resp.json();
+
+        if (!data || !data.urlDescarga) {
+          throw new Error('El backend no devolvió una urlDescarga válida.');
+        }
+
+        datosBackend = data;
+        metaTitle.textContent = data.titulo || 'Pista encontrada';
+        metaArtist.textContent = data.artista || 'Fuente del backend';
+        metaLicense.textContent = `Licencia: ${data.licencia || 'Verificar'}`;
+        metaFormat.textContent = `Formato: .${(data.formato || 'mp3').replace(/^\./, '')}`;
+
+        metadataCard.classList.add('visible');
+        downloadBtn.disabled = false;
+        setStatus('Metadatos recibidos desde el backend. Listo para descargar.', 'ok');
+      } catch (err) {
+        setStatus(
+          `No se pudo consultar el backend (${err.message}). Revisa que el backend exista, tenga CORS activo y devuelva JSON.`,
+          'warn'
+        );
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = 'Buscar en backend';
+      }
     });
 
-    downloadBtn.addEventListener('click', () => {
-      if (!metadatosActuales) return;
+    downloadBtn.addEventListener('click', async () => {
+      if (!datosBackend || !datosBackend.urlDescarga) return;
 
-      const blob = generarAudioDidacticoWAV();
-      const urlBlob = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = urlBlob;
-      a.download = metadatosActuales.archivoDescarga;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(urlBlob), 1000);
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = 'Descargando archivo...';
+      setStatus('Solicitando archivo resuelto por el backend...', '');
 
-      setStatus(`Se descargó "${metadatosActuales.archivoDescarga}" (muestra didáctica libre) sin abrir reproductor.`, 'ok');
+      try {
+        const resp = await fetch(datosBackend.urlDescarga);
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const blob = await resp.blob();
+        const ext = (datosBackend.formato || 'mp3').replace(/^\./, '');
+        const nombreBase = (datosBackend.titulo || 'audio_backend')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '') || 'audio_backend';
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `${nombreBase}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+        setStatus('Archivo descargado correctamente desde el backend.', 'ok');
+      } catch (err) {
+        setStatus(`Error al descargar el archivo (${err.message}).`, 'warn');
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = 'Descargar desde backend';
+      }
     });
   </script>
 </body>
