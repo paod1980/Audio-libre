@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Práctica Final: Coincidencias de Metadatos desde Enlace de Playlist</title>
+  <title>Práctica: Playlist, Multi-Backend y Empaquetado ZIP</title>
+  <!-- Librería educativa para generar archivos .ZIP reales en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -16,7 +18,6 @@
       --warn: #d97706;
       --success: #10b981;
       --teal: #0f766e;
-      --teal-hover: #115e59;
     }
 
     body {
@@ -35,7 +36,7 @@
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
       width: 100%;
-      max-width: 680px;
+      max-width: 760px;
     }
 
     h1 {
@@ -46,7 +47,7 @@
     p.subtitle {
       color: var(--muted);
       font-size: 0.9rem;
-      margin: 0 0 1.2rem 0;
+      margin: 0 0 1.1rem 0;
       line-height: 1.45;
     }
 
@@ -55,47 +56,75 @@
       border-left: 4px solid var(--primary);
       padding: 0.8rem 1rem;
       border-radius: 6px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       color: #1e3a8a;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.2rem;
       line-height: 1.45;
     }
 
-    .label {
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
       display: block;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       font-weight: 600;
       color: #334155;
       margin-bottom: 0.35rem;
     }
 
-    .input-group {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 0.5rem;
-    }
-
-    input[type="text"] {
-      flex: 1;
-      padding: 0.75rem;
+    input[type="text"], textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.7rem;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       outline: none;
+      font-family: inherit;
     }
 
-    input[type="text"]:focus {
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    input:focus, textarea:focus {
       border-color: var(--primary);
+    }
+
+    small.help {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 0.25rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
     }
 
     button {
       background-color: var(--primary);
       color: white;
       border: none;
-      padding: 0.75rem 1.15rem;
+      padding: 0.72rem 1.1rem;
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
+      font-size: 0.88rem;
       transition: background-color 0.2s, opacity 0.2s;
     }
 
@@ -104,325 +133,413 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
     }
 
-    .status-msg {
+    .btn-teal { background-color: var(--teal); }
+    .btn-zip { background-color: var(--success); }
+    .btn-zip:hover:not(:disabled) { background-color: #059669; }
+    .btn-ghost { background-color: #64748b; }
+
+    .status {
       font-size: 0.85rem;
       min-height: 1.3rem;
       margin-bottom: 1rem;
       line-height: 1.35;
     }
 
-    .status-msg.error { color: var(--error); }
-    .status-msg.warn { color: var(--warn); }
-    .status-msg.ok { color: var(--success); }
+    .status.ok { color: var(--success); }
+    .status.warn { color: var(--warn); }
+    .status.error { color: var(--error); }
 
-    .source-card {
-      display: none;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 1.15rem;
-      background: #f8fafc;
-      margin-bottom: 1.25rem;
-    }
-
-    .source-card.visible {
-      display: block;
-    }
-
-    .source-header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 0.9rem;
-    }
-
-    .source-thumb {
-      width: 64px;
-      height: 64px;
+    .playlist-summary {
+      background: #f1f5f9;
       border-radius: 8px;
-      object-fit: cover;
-      background: #dbeafe;
-      flex-shrink: 0;
-    }
-
-    .source-info h2 {
-      font-size: 1.05rem;
-      margin: 0 0 0.2rem 0;
-      word-break: break-word;
-    }
-
-    .source-info p {
-      margin: 0;
+      padding: 0.75rem 1rem;
       font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .query-row {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 0.6rem;
-    }
-
-    .btn-search {
-      background-color: var(--teal);
-      white-space: nowrap;
-    }
-
-    .btn-search:hover:not(:disabled) {
-      background-color: var(--teal-hover);
-    }
-
-    .results-section {
+      margin-bottom: 1rem;
       display: none;
     }
 
-    .results-section.visible {
-      display: block;
+    .playlist-summary.visible { display: block; }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
     }
 
-    .results-section h3 {
-      font-size: 1rem;
-      margin: 0 0 0.75rem 0;
-    }
-
-    .match-card {
+    .track-item {
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       padding: 0.9rem 1rem;
       background: #ffffff;
-      margin-bottom: 0.7rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
     }
 
-    .match-top {
+    .track-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.75rem;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
-    .match-title {
+    .track-name {
       font-weight: 700;
-      font-size: 0.96rem;
-      margin: 0;
+      font-size: 0.95rem;
     }
 
-    .match-sub {
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin: 0.15rem 0 0 0;
-    }
-
-    .pill {
-      font-size: 0.73rem;
+    .badge {
+      font-size: 0.74rem;
       font-weight: 600;
       padding: 0.2rem 0.55rem;
       border-radius: 999px;
       background: #e2e8f0;
       color: #334155;
-      white-space: nowrap;
+    }
+
+    .badge.found { background: #dcfce7; color: #166534; }
+    .badge.none { background: #fef3c7; color: #92400e; }
+
+    .track-match {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
     }
 
     audio {
       width: 100%;
-      height: 34px;
+      height: 32px;
+      margin-top: 0.45rem;
     }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <h1>Buscador de Coincidencias de Metadatos</h1>
-    <p class="subtitle">Lee metadatos públicos de una URL de Spotify (vía <code>oEmbed</code>) y busca pistas coincidentes en una API pública de catálogo para analizar cómo se relacionan datos entre servicios.</p>
+    <h1>Playlist, Multi-Backend y Descarga en ZIP</h1>
+    <p class="subtitle">Inspecciona el contenido de una playlist, busca coincidencias de metadatos en múltiples backends/APIs y empaqueta los audios disponibles en un archivo <code>.zip</code>.</p>
 
     <div class="edu-note">
-      <strong>Cierre didáctico:</strong> Aquí ves un flujo real de consulta de metadatos y búsqueda de coincidencias en un catálogo público. Esto muestra cómo se emparejan datos por título/artista, pero no descarga catálogos protegidos ni elude derechos de autor.
+      <strong>Nota de clase:</strong> El endpoint <code>oEmbed</code> de Spotify solo entrega datos generales (no el listado privado de canciones). Aquí puedes pegar un enlace de playlist para leer sus metadatos públicos y listar los tracks (uno por línea) para buscar coincidencias en backends/APIs públicas y generar un <code>.zip</code> con los archivos/muestras accesibles.
     </div>
 
-    <label class="label" for="spotifyUrlInput">Enlace público de playlist o pista de Spotify</label>
-    <div class="input-group">
-      <input type="text" id="spotifyUrlInput" placeholder="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" autocomplete="off">
-      <button id="readMetaBtn">Leer metadatos</button>
-    </div>
-    <div id="statusMsg" class="status-msg"></div>
-
-    <!-- Tarjeta del recurso leído -->
-    <div id="sourceCard" class="source-card">
-      <div class="source-header">
-        <img id="sourceThumb" class="source-thumb" alt="Portada del enlace">
-        <div class="source-info">
-          <h2 id="sourceTitle">Título del recurso</h2>
-          <p id="sourceMeta">Proveedor / Tipo</p>
-        </div>
+    <div class="grid-2">
+      <div>
+        <label for="playlistUrl">Enlace de playlist (opcional para leer portada/título)</label>
+        <input type="text" id="playlistUrl" placeholder="https://open.spotify.com/playlist/...">
+        <small class="help">Consulta metadatos públicos vía oEmbed.</small>
       </div>
-
-      <label class="label" for="searchQueryInput">Término de búsqueda para encontrar coincidencias de metadatos</label>
-      <div class="query-row">
-        <input type="text" id="searchQueryInput" placeholder="Ej. nombre de canción o artista">
-        <button id="findMatchesBtn" type="button" class="btn-search">Buscar coincidencias</button>
+      <div>
+        <label for="backendsInput">Backends / APIs de búsqueda (uno por línea)</label>
+        <textarea id="backendsInput" style="min-height: 76px;">https://itunes.apple.com/search?term={query}&media=music&limit=1</textarea>
+        <small class="help">Usa <code>{query}</code> donde irá el metadato de cada track.</small>
       </div>
     </div>
 
-    <!-- Resultados de coincidencias -->
-    <div id="resultsSection" class="results-section">
-      <h3>Coincidencias encontradas en el catálogo público</h3>
-      <div id="matchesContainer"></div>
+    <div>
+      <label for="tracksTextarea">Contenido / Tracks de la playlist (uno por línea: Canción - Artista)</label>
+      <textarea id="tracksTextarea">Gymnopedie No. 1 - Erik Satie
+Clair de Lune - Claude Debussy
+Fur Elise - Ludwig van Beethoven</textarea>
+      <small class="help">Edita o pega la lista de tracks que quieres buscar en los backends.</small>
     </div>
+
+    <div class="btn-row" style="margin-top: 0.85rem;">
+      <button id="loadPlaylistBtn" type="button">1. Mostrar contenido</button>
+      <button id="searchAllBtn" type="button" class="btn-teal">2. Buscar en backends</button>
+      <button id="downloadZipBtn" type="button" class="btn-zip" disabled>3. Descargar todo en .ZIP</button>
+      <button id="clearBtn" type="button" class="btn-ghost">Limpiar</button>
+    </div>
+
+    <div id="statusMsg" class="status"></div>
+    <div id="playlistSummary" class="playlist-summary"></div>
+    <div id="trackList" class="track-list"></div>
   </div>
 
   <script>
-    const spotifyUrlInput = document.getElementById('spotifyUrlInput');
-    const readMetaBtn = document.getElementById('readMetaBtn');
+    const playlistUrlInput = document.getElementById('playlistUrl');
+    const backendsInput = document.getElementById('backendsInput');
+    const tracksTextarea = document.getElementById('tracksTextarea');
+    const loadPlaylistBtn = document.getElementById('loadPlaylistBtn');
+    const searchAllBtn = document.getElementById('searchAllBtn');
+    const downloadZipBtn = document.getElementById('downloadZipBtn');
+    const clearBtn = document.getElementById('clearBtn');
     const statusMsg = document.getElementById('statusMsg');
-    const sourceCard = document.getElementById('sourceCard');
-    const sourceThumb = document.getElementById('sourceThumb');
-    const sourceTitle = document.getElementById('sourceTitle');
-    const sourceMeta = document.getElementById('sourceMeta');
-    const searchQueryInput = document.getElementById('searchQueryInput');
-    const findMatchesBtn = document.getElementById('findMatchesBtn');
-    const resultsSection = document.getElementById('resultsSection');
-    const matchesContainer = document.getElementById('matchesContainer');
+    const playlistSummary = document.getElementById('playlistSummary');
+    const trackListEl = document.getElementById('trackList');
+
+    let tracksState = []; // { id, raw, title, artist, match, audioUrl, status }
 
     function setStatus(texto, tipo = '') {
       statusMsg.textContent = texto;
-      statusMsg.className = `status-msg ${tipo}`.trim();
+      statusMsg.className = `status ${tipo}`.trim();
     }
 
-    function esUrlValida(cadena) {
-      try {
-        const u = new URL(cadena);
-        return u.protocol === 'http:' || u.protocol === 'https:';
-      } catch {
-        return false;
-      }
+    function parsearTracks(texto) {
+      return texto
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean)
+        .map((linea, idx) => {
+          const partes = linea.split(' - ');
+          const title = (partes[0] || linea).trim();
+          const artist = (partes.slice(1).join(' - ') || 'Artista no especificado').trim();
+          return {
+            id: idx,
+            raw: linea,
+            title,
+            artist,
+            query: `${title} ${artist}`.trim(),
+            match: null,
+            audioUrl: null,
+            status: 'Pendiente'
+          };
+        });
     }
 
-    function formatearDuracion(ms) {
-      if (!ms || ms <= 0) return 'Duración N/D';
-      const totalSeg = Math.floor(ms / 1000);
-      const min = Math.floor(totalSeg / 60);
-      const seg = String(totalSeg % 60).padStart(2, '0');
-      return `${min}:${seg}`;
-    }
-
-    async function buscarCoincidencias(termino) {
-      const limpia = termino.trim();
-      if (!limpia) {
-        setStatus('Escribe un título o artista para buscar coincidencias.', 'error');
+    function renderTracks() {
+      if (tracksState.length === 0) {
+        trackListEl.innerHTML = '';
+        downloadZipBtn.disabled = true;
         return;
       }
 
-      findMatchesBtn.disabled = true;
-      findMatchesBtn.textContent = 'Buscando...';
-      resultsSection.classList.remove('visible');
-      matchesContainer.innerHTML = '';
-      setStatus(`Buscando coincidencias de metadatos para "${limpia}"...`, '');
+      trackListEl.innerHTML = tracksState.map(item => {
+        const badgeClass = item.audioUrl ? 'found' : (item.match ? 'none' : '');
+        const badgeText = item.audioUrl
+          ? 'Coincidencia con audio'
+          : (item.match ? 'Solo metadatos' : item.status);
 
-      try {
-        const endpoint = `https://itunes.apple.com/search?term=${encodeURIComponent(limpia)}&media=music&limit=5`;
-        const resp = await fetch(endpoint);
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
-        }
+        const matchHtml = item.match
+          ? `<div class="track-match">Coincidencia: <strong>${item.match.trackName || item.title}</strong> — ${item.match.artistName || item.artist} (${item.match.source})</div>`
+          : `<div class="track-match">Metadatos a buscar: <em>${item.query}</em></div>`;
 
-        const data = await resp.json();
-        const items = data.results || [];
+        const audioHtml = item.audioUrl
+          ? `<audio controls preload="none" src="${item.audioUrl}"></audio>`
+          : '';
 
-        if (items.length === 0) {
-          matchesContainer.innerHTML = `
-            <div class="match-card">
-              <p class="match-sub">No se encontraron coincidencias para "${limpia}". Prueba ajustando el texto de búsqueda (por ejemplo, el nombre de una canción específica).</p>
+        return `
+          <div class="track-item">
+            <div class="track-top">
+              <span class="track-name">${item.id + 1}. ${item.title} <small style="color:#64748b;font-weight:400;">(${item.artist})</small></span>
+              <span class="badge ${badgeClass}">${badgeText}</span>
             </div>
-          `;
-        } else {
-          matchesContainer.innerHTML = items.map(track => {
-            const nombre = track.trackName || 'Sin título';
-            const artista = track.artistName || 'Artista desconocido';
-            const album = track.collectionName || 'Álbum no especificado';
-            const duracion = formatearDuracion(track.trackTimeMillis);
-            const previewHtml = track.previewUrl
-              ? `<audio controls preload="none" src="${track.previewUrl}"></audio>`
-              : `<small class="match-sub">Sin muestra de audio disponible en este resultado.</small>`;
+            ${matchHtml}
+            ${audioHtml}
+          </div>
+        `;
+      }).join('');
 
-            return `
-              <div class="match-card">
-                <div class="match-top">
-                  <div>
-                    <p class="match-title">${nombre}</p>
-                    <p class="match-sub">Artista: ${artista} · Álbum: ${album}</p>
-                  </div>
-                  <span class="pill">${duracion}</span>
-                </div>
-                ${previewHtml}
-              </div>
-            `;
-          }).join('');
-        }
-
-        resultsSection.classList.add('visible');
-        setStatus(`Se encontraron ${items.length} resultado(s) de metadatos.`, 'ok');
-      } catch (err) {
-        setStatus(`Error al consultar coincidencias (${err.message}).`, 'warn');
-      } finally {
-        findMatchesBtn.disabled = false;
-        findMatchesBtn.textContent = 'Buscar coincidencias';
-      }
+      const hayAudiosDisponibles = tracksState.some(t => Boolean(t.audioUrl));
+      downloadZipBtn.disabled = !hayAudiosDisponibles;
     }
 
-    readMetaBtn.addEventListener('click', async () => {
-      const urlTexto = spotifyUrlInput.value.trim();
-      sourceCard.classList.remove('visible');
-      resultsSection.classList.remove('visible');
-      matchesContainer.innerHTML = '';
+    // 1. Mostrar contenido de la playlist (y leer oEmbed si se proporcionó URL)
+    loadPlaylistBtn.addEventListener('click', async () => {
+      tracksState = parsearTracks(tracksTextarea.value);
+      renderTracks();
 
-      if (!urlTexto || !esUrlValida(urlTexto)) {
-        setStatus('Ingresa una URL válida que comience con http:// o https://.', 'error');
+      if (tracksState.length === 0) {
+        setStatus('Ingresa al menos un track en el área de contenido.', 'error');
         return;
       }
 
-      readMetaBtn.disabled = true;
-      readMetaBtn.textContent = 'Leyendo...';
-      setStatus('Consultando metadatos públicos de la URL...', '');
+      let resumenHtml = `<strong>Tracks cargados:</strong> ${tracksState.length}`;
+      const urlPl = playlistUrlInput.value.trim();
 
-      try {
-        const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(urlTexto)}`;
-        const resp = await fetch(oembedUrl);
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
+      if (urlPl) {
+        try {
+          new URL(urlPl);
+          const resp = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(urlPl)}`);
+          if (resp.ok) {
+            const meta = await resp.json();
+            resumenHtml = `<strong>Playlist / Recurso:</strong> ${meta.title || 'Enlace detectado'} · <strong>Tracks listados:</strong> ${tracksState.length}`;
+          }
+        } catch {
+          resumenHtml += ` · <em>(No se pudo leer oEmbed de la URL ingresada)</em>`;
         }
-
-        const meta = await resp.json();
-        const titulo = meta.title || 'Recurso sin título';
-
-        sourceTitle.textContent = titulo;
-        sourceMeta.textContent = `Proveedor: ${meta.provider_name || 'Spotify'} · Tipo: ${meta.type || 'rich'}`;
-
-        if (meta.thumbnail_url) {
-          sourceThumb.src = meta.thumbnail_url;
-          sourceThumb.style.display = 'block';
-        } else {
-          sourceThumb.style.display = 'none';
-        }
-
-        // Precargamos el título como sugerencia editable para buscar coincidencias
-        searchQueryInput.value = titulo;
-        sourceCard.classList.add('visible');
-        setStatus('Metadatos leídos. Puedes buscar coincidencias con ese título o escribir el nombre de una canción.', 'ok');
-      } catch (err) {
-        setStatus(`No se pudieron leer metadatos (${err.message}). Verifica que el enlace sea público.`, 'warn');
-      } finally {
-        readMetaBtn.disabled = false;
-        readMetaBtn.textContent = 'Leer metadatos';
       }
+
+      playlistSummary.innerHTML = resumenHtml;
+      playlistSummary.classList.add('visible');
+      setStatus(`Contenido mostrado (${tracksState.length} tracks). Ahora puedes buscar coincidencias en los backends.`, 'ok');
     });
 
-    findMatchesBtn.addEventListener('click', () => {
-      buscarCoincidencias(searchQueryInput.value);
+    // Normaliza respuestas de distintos tipos de backend/API
+    function extraerCoincidenciaDesdeJson(data, endpointUrl) {
+      // Formato tipo iTunes Search API: { results: [...] }
+      if (Array.isArray(data.results) && data.results.length > 0) {
+        const primero = data.results[0];
+        return {
+          trackName: primero.trackName || primero.title || 'Sin título',
+          artistName: primero.artistName || primero.artist || 'Desconocido',
+          audioUrl: primero.previewUrl || primero.audioUrl || primero.url || null,
+          source: new URL(endpointUrl).hostname
+        };
+      }
+
+      // Formato genérico de backend propio: { titulo, artista, urlAudio } o { tracks: [...] }
+      if (Array.isArray(data.tracks) && data.tracks.length > 0) {
+        const t = data.tracks[0];
+        return {
+          trackName: t.titulo || t.trackName || t.title || 'Sin título',
+          artistName: t.artista || t.artistName || t.artist || 'Desconocido',
+          audioUrl: t.urlAudio || t.audioUrl || t.url || null,
+          source: new URL(endpointUrl).hostname
+        };
+      }
+
+      if (data.titulo || data.trackName || data.urlAudio || data.audioUrl) {
+        return {
+          trackName: data.titulo || data.trackName || 'Sin título',
+          artistName: data.artista || data.artistName || 'Backend',
+          audioUrl: data.urlAudio || data.audioUrl || data.url || null,
+          source: new URL(endpointUrl).hostname
+        };
+      }
+
+      return null;
+    }
+
+    // 2. Buscar coincidencias de cada track en uno o varios backends
+    searchAllBtn.addEventListener('click', async () => {
+      if (tracksState.length === 0) {
+        tracksState = parsearTracks(tracksTextarea.value);
+      }
+      if (tracksState.length === 0) {
+        setStatus('No hay tracks para buscar.', 'error');
+        return;
+      }
+
+      const endpoints = backendsInput.value
+        .split('\n')
+        .map(u => u.trim())
+        .filter(Boolean);
+
+      if (endpoints.length === 0) {
+        setStatus('Ingresa al menos un endpoint de backend o API.', 'error');
+        return;
+      }
+
+      searchAllBtn.disabled = true;
+      loadPlaylistBtn.disabled = true;
+      setStatus('Consultando backends para encontrar coincidencias...', '');
+
+      for (const track of tracksState) {
+        track.status = 'Buscando...';
+        track.match = null;
+        track.audioUrl = null;
+      }
+      renderTracks();
+
+      for (const track of tracksState) {
+        for (const ep of endpoints) {
+          try {
+            const urlConsulta = ep.includes('{query}')
+              ? ep.replaceAll('{query}', encodeURIComponent(track.query))
+              : `${ep}${ep.includes('?') ? '&' : '?'}q=${encodeURIComponent(track.query)}`;
+
+            const resp = await fetch(urlConsulta);
+            if (!resp.ok) continue;
+
+            const json = await resp.json();
+            const hallazgo = extraerCoincidenciaDesdeJson(json, urlConsulta);
+
+            if (hallazgo) {
+              track.match = hallazgo;
+              track.audioUrl = hallazgo.audioUrl;
+              track.status = 'Encontrado';
+              break;
+            }
+          } catch {
+            // Si un backend falla o bloquea CORS, intentamos el siguiente backend de la lista
+          }
+        }
+        if (!track.match) {
+          track.status = 'Sin coincidencia';
+        }
+        renderTracks();
+      }
+
+      const conAudio = tracksState.filter(t => t.audioUrl).length;
+      setStatus(`Búsqueda finalizada. ${conAudio} de ${tracksState.length} track(s) tienen fuente de audio disponible para empaquetar en .ZIP.`, 'ok');
+      searchAllBtn.disabled = false;
+      loadPlaylistBtn.disabled = false;
+    });
+
+    // 3. Empaquetar tracks disponibles en un archivo .ZIP real usando JSZip
+    downloadZipBtn.addEventListener('click', async () => {
+      const disponibles = tracksState.filter(t => Boolean(t.audioUrl));
+      if (disponibles.length === 0) {
+        setStatus('No hay pistas con URL de audio accesible para empaquetar en ZIP.', 'warn');
+        return;
+      }
+
+      if (typeof JSZip === 'undefined') {
+        setStatus('No se cargó la librería JSZip. Verifica tu conexión a internet.', 'error');
+        return;
+      }
+
+      downloadZipBtn.disabled = true;
+      downloadZipBtn.textContent = 'Generando .ZIP...';
+      setStatus(`Descargando y empaquetando ${disponibles.length} archivo(s) en ZIP...`, '');
+
+      const zip = new JSZip();
+      let agregados = 0;
+
+      for (const item of disponibles) {
+        try {
+          const resp = await fetch(item.audioUrl);
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+
+          const ext = blob.type.includes('wav') ? 'wav'
+            : blob.type.includes('ogg') ? 'ogg'
+            : 'mp3';
+
+          const nombreLimpio = `${String(item.id + 1).padStart(2, '0')}_${item.title}_${item.artist}`
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_|_$/g, '');
+
+          zip.file(`${nombreLimpio}.${ext}`, blob);
+          agregados++;
+        } catch {
+          // Si un archivo específico falla por CORS o red, continuamos con los demás
+        }
+      }
+
+      if (agregados === 0) {
+        setStatus('Ningún archivo pudo leerse vía fetch() por restricciones CORS o red. Revisa que los backends/archivos permitan CORS.', 'warn');
+        downloadZipBtn.disabled = false;
+        downloadZipBtn.textContent = '3. Descargar todo en .ZIP';
+        return;
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const zipUrl = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = zipUrl;
+      a.download = 'playlist_coincidencias.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(zipUrl), 1500);
+
+      setStatus(`Archivo "playlist_coincidencias.zip" generado con ${agregados} pista(s).`, 'ok');
+      downloadZipBtn.disabled = false;
+      downloadZipBtn.textContent = '3. Descargar todo en .ZIP';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      tracksState = [];
+      playlistSummary.classList.remove('visible');
+      playlistSummary.innerHTML = '';
+      trackListEl.innerHTML = '';
+      downloadZipBtn.disabled = true;
+      setStatus('Vista limpiada.', '');
     });
   </script>
 </body>
