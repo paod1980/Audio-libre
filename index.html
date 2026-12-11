@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Práctica: Playlist, Multi-Backend y Empaquetado ZIP</title>
-  <!-- Librería educativa para generar archivos .ZIP reales en el navegador -->
+  <title>Práctica: Metadatos de Playlist, Multi-Backend y ZIP</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
@@ -36,7 +35,7 @@
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
       width: 100%;
-      max-width: 760px;
+      max-width: 780px;
     }
 
     h1 {
@@ -155,14 +154,25 @@
 
     .playlist-summary {
       background: #f1f5f9;
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
-      font-size: 0.84rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
       margin-bottom: 1rem;
       display: none;
+      align-items: center;
+      gap: 0.9rem;
     }
 
-    .playlist-summary.visible { display: block; }
+    .playlist-summary.visible { display: flex; }
+
+    .playlist-summary img {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
 
     .track-list {
       display: flex;
@@ -219,31 +229,30 @@
 
   <div class="container">
     <h1>Playlist, Multi-Backend y Descarga en ZIP</h1>
-    <p class="subtitle">Inspecciona el contenido de una playlist, busca coincidencias de metadatos en múltiples backends/APIs y empaqueta los audios disponibles en un archivo <code>.zip</code>.</p>
+    <p class="subtitle">Pega un enlace de playlist para obtener sus metadatos y sugerir tracks desde catálogos públicos, busca coincidencias en múltiples backends y empaqueta los audios disponibles en un <code>.zip</code>.</p>
 
     <div class="edu-note">
-      <strong>Nota de clase:</strong> El endpoint <code>oEmbed</code> de Spotify solo entrega datos generales (no el listado privado de canciones). Aquí puedes pegar un enlace de playlist para leer sus metadatos públicos y listar los tracks (uno por línea) para buscar coincidencias en backends/APIs públicas y generar un <code>.zip</code> con los archivos/muestras accesibles.
+      <strong>Nota de clase:</strong> Desde un HTML sin token privado no se puede leer el listado interno protegido de una playlist de Spotify, pero sí podemos leer sus metadatos públicos (<code>oEmbed</code>) y usar ese título/metadato para consultar catálogos públicos y poblar tracks de práctica.
     </div>
 
     <div class="grid-2">
       <div>
-        <label for="playlistUrl">Enlace de playlist (opcional para leer portada/título)</label>
-        <input type="text" id="playlistUrl" placeholder="https://open.spotify.com/playlist/...">
-        <small class="help">Consulta metadatos públicos vía oEmbed.</small>
+        <label for="playlistUrl">Enlace de playlist o pista</label>
+        <input type="text" id="playlistUrl" placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
+        <small class="help">Al pulsar "1. Mostrar contenido" lee metadatos y sugiere tracks.</small>
       </div>
       <div>
         <label for="backendsInput">Backends / APIs de búsqueda (uno por línea)</label>
-        <textarea id="backendsInput" style="min-height: 76px;">https://itunes.apple.com/search?term={query}&media=music&limit=1</textarea>
+        <textarea id="backendsInput" style="min-height: 78px;">https://itunes.apple.com/search?term={query}&media=music&limit=1
+https://api.deezer.com/search?q={query}&limit=1</textarea>
         <small class="help">Usa <code>{query}</code> donde irá el metadato de cada track.</small>
       </div>
     </div>
 
     <div>
-      <label for="tracksTextarea">Contenido / Tracks de la playlist (uno por línea: Canción - Artista)</label>
-      <textarea id="tracksTextarea">Gymnopedie No. 1 - Erik Satie
-Clair de Lune - Claude Debussy
-Fur Elise - Ludwig van Beethoven</textarea>
-      <small class="help">Edita o pega la lista de tracks que quieres buscar en los backends.</small>
+      <label for="tracksTextarea">Tracks detectados / a buscar (uno por línea: Canción - Artista)</label>
+      <textarea id="tracksTextarea"></textarea>
+      <small class="help">Se llena automáticamente al analizar el enlace o puedes editar/pegar tus tracks manualmente.</small>
     </div>
 
     <div class="btn-row" style="margin-top: 0.85rem;">
@@ -270,7 +279,7 @@ Fur Elise - Ludwig van Beethoven</textarea>
     const playlistSummary = document.getElementById('playlistSummary');
     const trackListEl = document.getElementById('trackList');
 
-    let tracksState = []; // { id, raw, title, artist, match, audioUrl, status }
+    let tracksState = [];
 
     function setStatus(texto, tipo = '') {
       statusMsg.textContent = texto;
@@ -313,7 +322,7 @@ Fur Elise - Ludwig van Beethoven</textarea>
           : (item.match ? 'Solo metadatos' : item.status);
 
         const matchHtml = item.match
-          ? `<div class="track-match">Coincidencia: <strong>${item.match.trackName || item.title}</strong> — ${item.match.artistName || item.artist} (${item.match.source})</div>`
+          ? `<div class="track-match">Coincidencia: <strong>${item.match.trackName || item.title}</strong> — ${item.match.artistName || item.artist} <em>(${item.match.source})</em></div>`
           : `<div class="track-match">Metadatos a buscar: <em>${item.query}</em></div>`;
 
         const audioHtml = item.audioUrl
@@ -332,22 +341,28 @@ Fur Elise - Ludwig van Beethoven</textarea>
         `;
       }).join('');
 
-      const hayAudiosDisponibles = tracksState.some(t => Boolean(t.audioUrl));
-      downloadZipBtn.disabled = !hayAudiosDisponibles;
+      downloadZipBtn.disabled = !tracksState.some(t => Boolean(t.audioUrl));
     }
 
-    // 1. Mostrar contenido de la playlist (y leer oEmbed si se proporcionó URL)
+    // Consulta catálogo público para obtener sugerencias de tracks a partir de metadatos del enlace
+    async function obtenerSugerenciasTracksDesdeMetadato(termino) {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(termino)}&media=music&limit=5`;
+      const resp = await fetch(url);
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const items = data.results || [];
+      return items.map(t => `${t.trackName || 'Pista'} - ${t.artistName || 'Artista'}`);
+    }
+
+    // 1. Leer metadatos del enlace, sugerir/cargar tracks y mostrar contenido
     loadPlaylistBtn.addEventListener('click', async () => {
-      tracksState = parsearTracks(tracksTextarea.value);
-      renderTracks();
-
-      if (tracksState.length === 0) {
-        setStatus('Ingresa al menos un track en el área de contenido.', 'error');
-        return;
-      }
-
-      let resumenHtml = `<strong>Tracks cargados:</strong> ${tracksState.length}`;
       const urlPl = playlistUrlInput.value.trim();
+      loadPlaylistBtn.disabled = true;
+      setStatus('Analizando enlace y buscando metadatos...', '');
+
+      let tituloPlaylist = 'Playlist / Recurso';
+      let portadaUrl = '';
+      let terminoSugerido = '';
 
       if (urlPl) {
         try {
@@ -355,39 +370,87 @@ Fur Elise - Ludwig van Beethoven</textarea>
           const resp = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(urlPl)}`);
           if (resp.ok) {
             const meta = await resp.json();
-            resumenHtml = `<strong>Playlist / Recurso:</strong> ${meta.title || 'Enlace detectado'} · <strong>Tracks listados:</strong> ${tracksState.length}`;
+            tituloPlaylist = meta.title || tituloPlaylist;
+            portadaUrl = meta.thumbnail_url || '';
+            terminoSugerido = tituloPlaylist.replace(/\s*[-|].*$/, '').trim() || tituloPlaylist;
           }
         } catch {
-          resumenHtml += ` · <em>(No se pudo leer oEmbed de la URL ingresada)</em>`;
+          // Si no responde oEmbed, usamos la ruta de la URL como metadato base
+          try {
+            const u = new URL(urlPl);
+            terminoSugerido = u.pathname.split('/').filter(Boolean).pop() || 'music';
+          } catch {
+            terminoSugerido = 'music';
+          }
         }
       }
 
-      playlistSummary.innerHTML = resumenHtml;
+      // Si el textarea está vacío, intentamos rellenarlo automáticamente con sugerencias según el metadato
+      if (!tracksTextarea.value.trim() && terminoSugerido) {
+        try {
+          const sugeridos = await obtenerSugerenciasTracksDesdeMetadato(terminoSugerido);
+          if (sugeridos.length > 0) {
+            tracksTextarea.value = sugeridos.join('\n');
+          }
+        } catch {
+          // Sin sugerencias automáticas si falla la consulta
+        }
+      }
+
+      tracksState = parsearTracks(tracksTextarea.value);
+      renderTracks();
+
+      playlistSummary.innerHTML = `
+        ${portadaUrl ? `<img src="${portadaUrl}" alt="Portada">` : ''}
+        <div>
+          <strong>${tituloPlaylist}</strong><br>
+          <span>Tracks listados: <strong>${tracksState.length}</strong>${terminoSugerido ? ` · Metadato base: <em>${terminoSugerido}</em>` : ''}</span>
+        </div>
+      `;
       playlistSummary.classList.add('visible');
-      setStatus(`Contenido mostrado (${tracksState.length} tracks). Ahora puedes buscar coincidencias en los backends.`, 'ok');
+
+      if (tracksState.length === 0) {
+        setStatus('No se detectaron tracks. Escribe o pega al menos una línea "Canción - Artista".', 'warn');
+      } else {
+        setStatus(`Contenido cargado (${tracksState.length} tracks). Pulsa "2. Buscar en backends" para consultar coincidencias.`, 'ok');
+      }
+
+      loadPlaylistBtn.disabled = false;
     });
 
-    // Normaliza respuestas de distintos tipos de backend/API
     function extraerCoincidenciaDesdeJson(data, endpointUrl) {
-      // Formato tipo iTunes Search API: { results: [...] }
+      const host = new URL(endpointUrl).hostname;
+
+      // iTunes Search API: { results: [...] }
       if (Array.isArray(data.results) && data.results.length > 0) {
         const primero = data.results[0];
         return {
           trackName: primero.trackName || primero.title || 'Sin título',
           artistName: primero.artistName || primero.artist || 'Desconocido',
           audioUrl: primero.previewUrl || primero.audioUrl || primero.url || null,
-          source: new URL(endpointUrl).hostname
+          source: host
         };
       }
 
-      // Formato genérico de backend propio: { titulo, artista, urlAudio } o { tracks: [...] }
+      // Deezer Search API: { data: [...] }
+      if (Array.isArray(data.data) && data.data.length > 0) {
+        const primero = data.data[0];
+        return {
+          trackName: primero.title || primero.trackName || 'Sin título',
+          artistName: primero.artist?.name || primero.artistName || 'Desconocido',
+          audioUrl: primero.preview || primero.previewUrl || primero.audioUrl || null,
+          source: host
+        };
+      }
+
+      // Backend propio genérico: { tracks: [...] } o { titulo, urlAudio }
       if (Array.isArray(data.tracks) && data.tracks.length > 0) {
         const t = data.tracks[0];
         return {
           trackName: t.titulo || t.trackName || t.title || 'Sin título',
           artistName: t.artista || t.artistName || t.artist || 'Desconocido',
           audioUrl: t.urlAudio || t.audioUrl || t.url || null,
-          source: new URL(endpointUrl).hostname
+          source: host
         };
       }
 
@@ -396,18 +459,16 @@ Fur Elise - Ludwig van Beethoven</textarea>
           trackName: data.titulo || data.trackName || 'Sin título',
           artistName: data.artista || data.artistName || 'Backend',
           audioUrl: data.urlAudio || data.audioUrl || data.url || null,
-          source: new URL(endpointUrl).hostname
+          source: host
         };
       }
 
       return null;
     }
 
-    // 2. Buscar coincidencias de cada track en uno o varios backends
+    // 2. Buscar cada track en los múltiples backends configurados
     searchAllBtn.addEventListener('click', async () => {
-      if (tracksState.length === 0) {
-        tracksState = parsearTracks(tracksTextarea.value);
-      }
+      tracksState = parsearTracks(tracksTextarea.value);
       if (tracksState.length === 0) {
         setStatus('No hay tracks para buscar.', 'error');
         return;
@@ -425,7 +486,7 @@ Fur Elise - Ludwig van Beethoven</textarea>
 
       searchAllBtn.disabled = true;
       loadPlaylistBtn.disabled = true;
-      setStatus('Consultando backends para encontrar coincidencias...', '');
+      setStatus(`Buscando ${tracksState.length} track(s) en ${endpoints.length} backend(s)/API(s)...`, '');
 
       for (const track of tracksState) {
         track.status = 'Buscando...';
@@ -451,10 +512,10 @@ Fur Elise - Ludwig van Beethoven</textarea>
               track.match = hallazgo;
               track.audioUrl = hallazgo.audioUrl;
               track.status = 'Encontrado';
-              break;
+              if (hallazgo.audioUrl) break;
             }
           } catch {
-            // Si un backend falla o bloquea CORS, intentamos el siguiente backend de la lista
+            // Si el backend no permite CORS o falla, pasa al siguiente endpoint
           }
         }
         if (!track.match) {
@@ -464,27 +525,22 @@ Fur Elise - Ludwig van Beethoven</textarea>
       }
 
       const conAudio = tracksState.filter(t => t.audioUrl).length;
-      setStatus(`Búsqueda finalizada. ${conAudio} de ${tracksState.length} track(s) tienen fuente de audio disponible para empaquetar en .ZIP.`, 'ok');
+      setStatus(`Búsqueda completada: ${conAudio} de ${tracksState.length} track(s) con audio disponible para el .ZIP.`, 'ok');
       searchAllBtn.disabled = false;
       loadPlaylistBtn.disabled = false;
     });
 
-    // 3. Empaquetar tracks disponibles en un archivo .ZIP real usando JSZip
+    // 3. Empaquetar pistas disponibles en un archivo .ZIP real
     downloadZipBtn.addEventListener('click', async () => {
       const disponibles = tracksState.filter(t => Boolean(t.audioUrl));
       if (disponibles.length === 0) {
-        setStatus('No hay pistas con URL de audio accesible para empaquetar en ZIP.', 'warn');
-        return;
-      }
-
-      if (typeof JSZip === 'undefined') {
-        setStatus('No se cargó la librería JSZip. Verifica tu conexión a internet.', 'error');
+        setStatus('No hay pistas con audio accesible para empaquetar en ZIP.', 'warn');
         return;
       }
 
       downloadZipBtn.disabled = true;
       downloadZipBtn.textContent = 'Generando .ZIP...';
-      setStatus(`Descargando y empaquetando ${disponibles.length} archivo(s) en ZIP...`, '');
+      setStatus(`Empaquetando ${disponibles.length} pista(s) en ZIP...`, '');
 
       const zip = new JSZip();
       let agregados = 0;
@@ -507,12 +563,12 @@ Fur Elise - Ludwig van Beethoven</textarea>
           zip.file(`${nombreLimpio}.${ext}`, blob);
           agregados++;
         } catch {
-          // Si un archivo específico falla por CORS o red, continuamos con los demás
+          // Continúa con los demás archivos si alguno falla por CORS o red
         }
       }
 
       if (agregados === 0) {
-        setStatus('Ningún archivo pudo leerse vía fetch() por restricciones CORS o red. Revisa que los backends/archivos permitan CORS.', 'warn');
+        setStatus('Ningún archivo pudo descargarse vía fetch() por restricciones CORS o red.', 'warn');
         downloadZipBtn.disabled = false;
         downloadZipBtn.textContent = '3. Descargar todo en .ZIP';
         return;
@@ -528,18 +584,19 @@ Fur Elise - Ludwig van Beethoven</textarea>
       a.remove();
       setTimeout(() => URL.revokeObjectURL(zipUrl), 1500);
 
-      setStatus(`Archivo "playlist_coincidencias.zip" generado con ${agregados} pista(s).`, 'ok');
+      setStatus(`Archivo "playlist_coincidencias.zip" descargado con ${agregados} pista(s).`, 'ok');
       downloadZipBtn.disabled = false;
       downloadZipBtn.textContent = '3. Descargar todo en .ZIP';
     });
 
     clearBtn.addEventListener('click', () => {
       tracksState = [];
+      tracksTextarea.value = '';
       playlistSummary.classList.remove('visible');
       playlistSummary.innerHTML = '';
       trackListEl.innerHTML = '';
       downloadZipBtn.disabled = true;
-      setStatus('Vista limpiada.', '');
+      setStatus('Campos limpiados.', '');
     });
   </script>
 </body>
